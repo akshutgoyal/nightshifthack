@@ -1,0 +1,328 @@
+#!/usr/bin/env node
+import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { loadConfig, overrideConfig, PROJECT_ROOT } from "./config.js";
+import { ensureTargetRepo } from "./git-target.js";
+import { createLogger } from "./logger.js";
+import { generateMorningReport } from "./morning-report.js";
+import { ensureDir, readJsonIfExists } from "./storage.js";
+import { runShift } from "./shift.js";
+import { findActiveShift, findResumableCycle, findUnfinishedCycle, resumeCycle, runCycle } from "./workflow.js";
+
+const USAGE = `Night Shift — durable flaky-test hunter (Omega + Tirion)
+
+Usage: node src/cli.js <command> [options]
+
+Commands:
+  cycle              Run one fresh cycle (or resume an interrupted one)
+  resume             Resume the newest interrupted or failed cycle
+  shift              Run unattended cycles until --hours elapse, then write the morning report
+  report             Print/write the morning report for the latest run
+  status             Show config, active shift, and checkpoint status as JSON
+  demo-reset         Delete and recreate .nightshift/target from fixtures/demo-repo
+
+Common options:
+  --runs-dir <dir>        Where run logs live (default: runs/)
+  --target-dir <dir>      Target repo the agents watch (default: .nightshift/target)
+  --probe-rounds <n>      Probe rounds per cycle (default: 3)
+  --keyless               Force the scripted model (dry runs and tests)
+
+cycle options:
+  --run-dir <dir>         Use a specific cycle run directory
+  --fresh                 Force a new cycle even if an interrupted cycle exists
+  --demo-hang <step>      Demo only: hang at "tirion_fix" so the pull-the-plug test can kill it
+
+shift options:
+  --hours <n>             Shift length in hours (default: 6)
+  --interval-minutes <n>  Minutes between cycle starts (default: 15)
+  --new                   Abandon any active shift and start a new one
+
+report options:
+  --run-dir <dir>         Run directory (shift dir or standalone cycle dir)
+  --post                  Post the report to MORNING_REPORT_WEBHOOK_URL if configured
+`;
+
+const COMMON_OPTIONS = {
+  "runs-dir": { type: "string" },
+  "target-dir": { type: "string" },
+  "probe-rounds": { type: "string" },
+  keyless: { type: "boolean" }
+};
+
+function loadDotEnv() {
+  // Under `node --test`, ignore a developer's .env so tests stay deterministic and keyless.
+  if (process.env.NODE_TEST_CONTEXT !== undefined) return;
+  const envPath = join(PROJECT_ROOT, ".env");
+  if (!existsSync(envPath)) return;
+  try {
+    process.loadEnvFile(envPath);
+  } catch (error) {
+    process.stderr.write(`warning: could not load .env: ${error.message}\n`);
+  }
+}
+
+function parseOptions(args, options) {
+  return parseArgs({ args, options, allowPositionals: false, strict: true }).values;
+}
+
+function buildConfig(values) {
+  return overrideConfig(loadConfig(process.env), {
+    probeRounds: values["probe-rounds"],
+    targetDir: values["target-dir"],
+    runsDir: values["runs-dir"]
+  });
+}
+
+function newCycleRunDir(runsDir, now = new Date()) {
+  const datePart = now.toISOString().slice(0, 10);
+  const stamp = now.toISOString().slice(11, 19).replaceAll(":", "");
+  let dir = join(runsDir, datePart, `cycle-${stamp}`);
+  let suffix = 2;
+  while (existsSync(dir)) {
+    dir = join(runsDir, datePart, `cycle-${stamp}-${suffix}`);
+    suffix += 1;
+  }
+  return dir;
+}
+
+function printCycleResult(result, runDir) {
+  if (result.alreadyCompleted) {
+    process.stdout.write(`Cycle already completed: ${result.outcome?.status ?? "unknown"} (${runDir})\n`);
+    return;
+  }
+  if (result.status === "completed") {
+    const outcome = result.outcome ?? {};
+    const detail = outcome.reason ? ` — ${outcome.reason}` : outcome.commit ? ` (commit ${String(outcome.commit).slice(0, 12)})` : "";
+    process.stdout.write(`\nCycle completed: ${outcome.status ?? "succeeded"}${detail}\nRun artifacts: ${runDir}\n`);
+    return;
+  }
+  process.stdout.write(`\nCycle failed: ${result.error ?? "unknown error"}\nRun artifacts: ${runDir}\n`);
+}
+
+async function cmdCycle(args) {
+  const values = parseOptions(args, {
+    ...COMMON_OPTIONS,
+    "run-dir": { type: "string" },
+    fresh: { type: "boolean" },
+    "demo-hang": { type: "string" }
+  });
+  const cfg = buildConfig(values);
+  const keyless = Boolean(values.keyless) || cfg.keyless;
+  ensureDir(cfg.runsDir);
+
+  let runDir = values["run-dir"] ? resolve(PROJECT_ROOT, values["run-dir"]) : undefined;
+  if (values.fresh) {
+    runDir = runDir ?? newCycleRunDir(cfg.runsDir);
+    if (existsSync(join(runDir, "state.json"))) {
+      throw new Error(`--fresh was given but ${runDir} already has a cycle state; pick a new --run-dir.`);
+    }
+    const logger = createLogger(runDir);
+    const result = await runCycle({ cfg, logger, runDir, cycleId: basename(runDir), demoHang: values["demo-hang"] ?? null, keyless });
+    printCycleResult(result, runDir);
+    process.exitCode = result.status === "completed" ? 0 : 1;
+    return;
+  }
+
+  if (runDir) {
+    const state = readJsonIfExists(join(runDir, "state.json"));
+    if (state && state.status === "completed") {
+      printCycleResult({ alreadyCompleted: true, outcome: state.outcome }, runDir);
+      return;
+    }
+    const logger = createLogger(state?.logDir ?? runDir);
+    const result = state
+      ? await resumeCycle({ cfg, logger, runDir, keyless })
+      : await runCycle({ cfg, logger, runDir, cycleId: basename(runDir), demoHang: values["demo-hang"] ?? null, keyless });
+    printCycleResult(result, runDir);
+    process.exitCode = result.status === "completed" ? 0 : 1;
+    return;
+  }
+
+  const unfinished = findUnfinishedCycle(cfg.runsDir);
+  if (unfinished) {
+    const logger = createLogger(unfinished.state.logDir ?? unfinished.dir);
+    logger.log("CLI", `found interrupted cycle ${unfinished.state.cycleId} in runs/ - resuming from its checkpoint (use --fresh for a new cycle)`);
+    const result = await resumeCycle({ cfg, logger, runDir: unfinished.dir, keyless });
+    printCycleResult(result, unfinished.dir);
+    process.exitCode = result.status === "completed" ? 0 : 1;
+    return;
+  }
+
+  runDir = newCycleRunDir(cfg.runsDir);
+  const logger = createLogger(runDir);
+  const result = await runCycle({ cfg, logger, runDir, cycleId: basename(runDir), demoHang: values["demo-hang"] ?? null, keyless });
+  printCycleResult(result, runDir);
+  process.exitCode = result.status === "completed" ? 0 : 1;
+}
+
+async function cmdResume(args) {
+  const values = parseOptions(args, { ...COMMON_OPTIONS, "run-dir": { type: "string" } });
+  const cfg = buildConfig(values);
+  const keyless = Boolean(values.keyless) || cfg.keyless;
+
+  let dir;
+  let state;
+  if (values["run-dir"]) {
+    dir = resolve(PROJECT_ROOT, values["run-dir"]);
+    state = readJsonIfExists(join(dir, "state.json"));
+    if (!state) throw new Error(`No cycle state found in ${dir}`);
+  } else {
+    const found = findResumableCycle(cfg.runsDir);
+    if (!found) {
+      process.stdout.write("No resumable cycle found under runs/.\n");
+      return;
+    }
+    dir = found.dir;
+    state = found.state;
+  }
+
+  const logger = createLogger(state.logDir ?? dir);
+  const result = await resumeCycle({ cfg, logger, runDir: dir, keyless });
+  printCycleResult(result, dir);
+  process.exitCode = result.status === "completed" ? 0 : 1;
+}
+
+async function cmdShift(args) {
+  const values = parseOptions(args, {
+    ...COMMON_OPTIONS,
+    hours: { type: "string" },
+    "interval-minutes": { type: "string" },
+    new: { type: "boolean" }
+  });
+  const cfg = buildConfig(values);
+  const hours = values.hours !== undefined ? Number.parseFloat(values.hours) : cfg.defaultHours;
+  const intervalMinutes = values["interval-minutes"] !== undefined ? Number.parseFloat(values["interval-minutes"]) : cfg.defaultIntervalMinutes;
+  if (!Number.isFinite(hours) || hours <= 0) throw new Error("--hours must be a positive number");
+  if (!Number.isFinite(intervalMinutes) || intervalMinutes < 1) throw new Error("--interval-minutes must be at least 1");
+
+  const keyless = Boolean(values.keyless) || cfg.keyless;
+  if (!keyless && !process.env.OMEGA_LIVE_MODEL?.trim()) {
+    process.stderr.write("warning: OMEGA_LIVE_MODEL is not set - using the keyless scripted model (dry run only, not a real night shift).\n");
+  }
+  if (!cfg.sonarToken) {
+    process.stderr.write("warning: SONAR_TOKEN is not set - the merge guard fails closed and no fix will be merged.\n");
+  }
+
+  const result = await runShift({ cfg, hours, intervalMinutes, newShift: Boolean(values.new), keyless });
+  process.stdout.write(`\nShift complete: ${result.shiftDir}\nMorning report: ${result.reportPath}\n`);
+}
+
+function latestLogDir(runsDir) {
+  if (!existsSync(runsDir)) return undefined;
+  const candidates = [];
+  for (const relative of readdirSync(runsDir, { recursive: true })) {
+    if (typeof relative !== "string" || !relative.endsWith("events.jsonl")) continue;
+    const file = join(runsDir, relative);
+    candidates.push({ dir: dirname(file), mtimeMs: statSync(file).mtimeMs });
+  }
+  candidates.sort((a, b) => b.mtimeMs - a.mtimeMs);
+  return candidates[0]?.dir;
+}
+
+async function cmdReport(args) {
+  const values = parseOptions(args, { ...COMMON_OPTIONS, "run-dir": { type: "string" }, post: { type: "boolean" } });
+  const cfg = buildConfig(values);
+  let logDir;
+  if (values["run-dir"]) {
+    logDir = resolve(PROJECT_ROOT, values["run-dir"]);
+  } else {
+    const active = readJsonIfExists(join(cfg.runsDir, ".active-shift.json"));
+    const candidate = active?.lastShiftDir ?? active?.shiftDir;
+    if (candidate && existsSync(join(candidate, "events.jsonl"))) logDir = candidate;
+  }
+  if (!logDir || !existsSync(join(logDir, "events.jsonl"))) logDir = latestLogDir(cfg.runsDir);
+  if (!logDir) throw new Error("No run logs found under runs/. Pass --run-dir <dir>.");
+
+  const report = await generateMorningReport({ logDir, cfg, post: Boolean(values.post) });
+  process.stdout.write(`${report.markdown}\n`);
+  process.stdout.write(`Report written to ${report.reportPath}\n`);
+  if (values.post) {
+    process.stdout.write(report.posted ? "Morning report posted to webhook.\n" : `Webhook not posted: ${report.postReason}\n`);
+  }
+}
+
+function cmdStatus(args) {
+  const values = parseOptions(args, COMMON_OPTIONS);
+  const cfg = buildConfig(values);
+  const active = findActiveShift(cfg.runsDir);
+  const unfinished = findUnfinishedCycle(cfg.runsDir);
+  const checkpoint = unfinished ? readJsonIfExists(join(unfinished.dir, "checkpoint.json"))?.checkpoint : undefined;
+  const payload = {
+    targetDir: cfg.targetDir,
+    targetInitialized: existsSync(join(cfg.targetDir, ".git")),
+    probeRounds: cfg.probeRounds,
+    model: process.env.OMEGA_LIVE_MODEL?.trim() || null,
+    keylessDefault: !process.env.OMEGA_LIVE_MODEL?.trim() || cfg.keyless,
+    tirionBin: cfg.tirionBin,
+    sonar: {
+      host: cfg.sonarHostUrl,
+      projectKey: cfg.sonarProjectKey,
+      tokenConfigured: Boolean(cfg.sonarToken)
+    },
+    activeShift: active
+      ? { shiftId: active.state.shiftId, status: active.state.status, startedAt: active.state.startedAt, endsAt: active.state.endsAt }
+      : null,
+    unfinishedCycle: unfinished
+      ? {
+          cycleId: unfinished.state.cycleId,
+          status: unfinished.state.status,
+          dir: unfinished.dir,
+          checkpoint: checkpoint
+            ? { superstep: checkpoint.superstep, completed: checkpoint.completedNodeIds ?? [], next: checkpoint.nextNodeIds ?? [] }
+            : null
+        }
+      : null
+  };
+  process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
+}
+
+function cmdDemoReset(args) {
+  const values = parseOptions(args, COMMON_OPTIONS);
+  const cfg = buildConfig(values);
+  if (existsSync(cfg.targetDir)) rmSync(cfg.targetDir, { recursive: true, force: true });
+  const logger = {
+    log: (step, message) => process.stdout.write(`[${step}] ${message}\n`),
+    event: () => {}
+  };
+  ensureTargetRepo(cfg, logger);
+  process.stdout.write(`Demo target reset from fixtures/demo-repo: ${cfg.targetDir}\n`);
+}
+
+async function main(argv) {
+  loadDotEnv();
+  const [command = "help", ...rest] = argv;
+  switch (command) {
+    case "cycle":
+      await cmdCycle(rest);
+      break;
+    case "resume":
+      await cmdResume(rest);
+      break;
+    case "shift":
+      await cmdShift(rest);
+      break;
+    case "report":
+      await cmdReport(rest);
+      break;
+    case "status":
+      cmdStatus(rest);
+      break;
+    case "demo-reset":
+      cmdDemoReset(rest);
+      break;
+    case "help":
+    case "--help":
+    case "-h":
+      process.stdout.write(USAGE);
+      break;
+    default:
+      process.stderr.write(`Unknown command: ${command}\n\n${USAGE}`);
+      process.exitCode = 1;
+  }
+}
+
+main(process.argv.slice(2)).catch((error) => {
+  process.stderr.write(`error: ${error.message}\n`);
+  process.exitCode = 1;
+});

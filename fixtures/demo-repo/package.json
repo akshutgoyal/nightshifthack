@@ -1,0 +1,10 @@
+{
+  "name": "demo-flaky-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Intentionally flaky sample service watched by the Night Shift flaky test hunter",
+  "type": "module",
+  "scripts": {
+    "test": "node run-tests.mjs --seed 17"
+  }
+}

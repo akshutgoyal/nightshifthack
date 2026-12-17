@@ -1,0 +1,36 @@
+{
+  "name": "nightshifthack",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Night Shift hackathon project: a durable two-agent flaky-test hunter built with Omega and Tirion",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test": "node --test",
+    "test:coverage": "node -e \"require('node:fs').mkdirSync('coverage',{recursive:true})\" && node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info",
+    "cycle": "node src/cli.js cycle",
+    "resume": "node src/cli.js resume",
+    "nightshift": "node src/cli.js shift",
+    "nightshift:6h": "node src/cli.js shift --hours 6 --interval-minutes 15",
+    "report": "node src/cli.js report",
+    "status": "node src/cli.js status",
+    "demo:reset": "node src/cli.js demo-reset",
+    "demo:crash": "node scripts/demo-crash.mjs"
+  },
+  "keywords": [
+    "hackathon",
+    "omega",
+    "tirion",
+    "sonarqube",
+    "ai-agents",
+    "flaky-tests"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@future-agi/omega-core": "^1.5.0",
+    "@future-agi/omega-memory": "^1.5.0",
+    "@future-agi/omega-sdk": "^1.5.0"
+  }
+}

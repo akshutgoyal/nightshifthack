@@ -1,0 +1,5 @@
+# Run logs live here.
+
+Every real cycle or shift writes a timestamped `nightshift.log`, a machine-readable
+`events.jsonl`, per-cycle artifacts (checkpoints, triage, verification, Sonar gate, patches)
+and a `morning-report.md`. Commit the 6-hour shift's folder so judges can inspect it.

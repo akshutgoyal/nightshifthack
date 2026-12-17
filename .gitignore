@@ -1,0 +1,15 @@
+# dependencies
+node_modules/
+
+# local runtime state and target repo worktree
+.nightshift/
+
+# coverage output (regenerated in CI before the SonarQube scan)
+coverage/
+
+# secrets
+.env
+
+# editor / OS noise
+.DS_Store
+*.tmp
