@@ -173,12 +173,12 @@ export async function runShift({
     post: Boolean(cfg.morningReportWebhookUrl),
     generatedAt: completedAt
   });
-  logger.log("REPORT", `morning report written to ${report.reportPath}`, report.posted ? { webhook: "posted" } : { webhook: report.postReason });
-  logger.event("morning_report.generated", { reportPath: report.reportPath, webhookPosted: report.posted, webhookReason: report.postReason });
+  logger.log("REPORT", `morning report written to ${report.reportPath} (HTML: ${report.htmlPath})`, report.posted ? { webhook: "posted" } : { webhook: report.postReason });
+  logger.event("morning_report.generated", { reportPath: report.reportPath, htmlPath: report.htmlPath, webhookPosted: report.posted, webhookReason: report.postReason });
 
   const finalState = { ...shiftState, status: "completed", completedAt, updatedAt: completedAt };
   writeJsonAtomic(join(shiftDir, "shift.json"), finalState);
   writeJsonAtomic(activeFile, { shiftDir, lastShiftDir: shiftDir, completedAt });
 
-  return { shiftDir, state: finalState, reportPath: report.reportPath, reportMarkdown: report.markdown, report };
+  return { shiftDir, state: finalState, reportPath: report.reportPath, htmlPath: report.htmlPath, reportMarkdown: report.markdown, report };
 }

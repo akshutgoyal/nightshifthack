@@ -1,0 +1,10 @@
+Feature task for the Night Shift hackathon repo. Add a one-page HTML morning report dashboard next to the markdown report, and expose the structured data the renderer needs. Keep the existing markdown report content and all existing tests passing.
+
+Requirements:
+1. In src/morning-report.js:
+   - Refactor so report data is computed once: add and export `buildMorningReportData(events, { shiftState, generatedAt } = {})` returning a clean data object (generatedAt, shift, mode, isDryRun, durationText, summary, problems, timeline, needsYou) used by both `buildMorningReport` (Markdown, unchanged output contract) and a new exported `buildMorningReportHtml(events, options)`.
+   - `buildMorningReportHtml` returns a self-contained HTML document (inline CSS only, no external assets or scripts) with: title "Night Shift — Morning Report"; a hero header with shift id, UTC date range, duration, and a mode badge (live model vs keyless dry run); KPI cards for cycles, probe rounds, flaky tests found, Tirion fixes completed, verification passed, quality gate status, merged fixes, quiet cycles; a "What went wrong" panel; a "Timeline (UTC)" table; a "Needs you" checklist panel; and a generated-at footer. Escape all dynamic text with an HTML escaping helper so test names or errors cannot inject HTML. If a keyless dry run, show a clear dry-run warning badge.
+   - In `generateMorningReport(...)`, also write `morning-report.html` next to `morning-report.md` and return `htmlPath` (keep all existing return fields and behavior).
+2. In src/cli.js and src/shift.js, print/log the htmlPath wherever the markdown report path is reported (minimal change).
+3. Add tests in test/morning-report.test.mjs covering: HTML contains KPI values; dangerous characters from a test name/error are escaped (raw `<script>` must not appear); dry-run badge; generateMorningReport writes both .md and .html and returns htmlPath. Keep existing tests passing.
+4. Run `npm test` and keep everything green. Finish with a short summary of files changed and test results.

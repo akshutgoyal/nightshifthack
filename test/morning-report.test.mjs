@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { buildMorningReport, formatDuration, generateMorningReport, postMorningReport } from "../src/morning-report.js";
+import { buildMorningReport, buildMorningReportData, buildMorningReportHtml, formatDuration, generateMorningReport, postMorningReport } from "../src/morning-report.js";
 
 const tempDir = (prefix) => mkdtempSync(join(tmpdir(), prefix));
 
@@ -189,6 +189,8 @@ test("generateMorningReport writes morning-report.md and optionally posts", asyn
   assert.equal(noPost.postReason, "posting disabled");
   assert.equal(readFileSync(noPost.reportPath, "utf8"), noPost.markdown);
   assert.match(noPost.markdown, /shift-x/);
+  assert.equal(readFileSync(noPost.htmlPath, "utf8"), noPost.html);
+  assert.match(noPost.html, /shift-x/);
 
   const withPost = await generateMorningReport({
     logDir: dir,
@@ -213,4 +215,122 @@ test("generateMorningReport writes morning-report.md and optionally posts", asyn
   });
   assert.equal(failedPost.posted, false);
   assert.equal(failedPost.postReason, "webhook returned HTTP 500");
+
+  assert.equal(existsSync(noPost.htmlPath), true);
+  assert.equal(noPost.htmlPath, join(dir, "morning-report.html"));
+  assert.match(readFileSync(noPost.htmlPath, "utf8"), /Night Shift — Morning Report/);
+});
+
+test("buildMorningReportData exposes the shared structured report data", () => {
+  const events = [
+    { ts: "2026-12-17T22:00:00.000Z", event: "shift.started", mode: "keyless-scripted" },
+    { ts: "2026-12-17T22:00:01.000Z", event: "cycle.started", cycleId: "c1", mode: "live", model: "m" },
+    { ts: "2026-12-17T22:00:02.000Z", event: "triage.recorded", cycleId: "c1", flaky: ["t1"] },
+    { ts: "2026-12-17T22:00:03.000Z", event: "tirion.fix.finished", cycleId: "c1", ok: true, exitCode: 0 },
+    { ts: "2026-12-17T22:00:04.000Z", event: "verify.finished", cycleId: "c1", ok: true, roundsRun: 3 },
+    { ts: "2026-12-17T22:00:05.000Z", event: "sonar.gate.finished", cycleId: "c1", status: "OK" },
+    { ts: "2026-12-17T22:00:06.000Z", event: "cycle.finalized", cycleId: "c1", status: "merged", commit: "abcdef1234567890" }
+  ];
+  const shiftState = { shiftId: "shift-data", startedAt: "2026-12-17T22:00:00.000Z", completedAt: "2026-12-18T04:00:00.000Z" };
+  const data = buildMorningReportData(events, { shiftState, generatedAt: "2026-12-18T04:00:05.000Z" });
+
+  assert.equal(data.generatedAt, "2026-12-18T04:00:05.000Z");
+  assert.deepEqual(data.shift, {
+    id: "shift-data",
+    startedAt: "2026-12-17T22:00:00.000Z",
+    endedAt: "2026-12-18T04:00:00.000Z",
+    startedText: "2026-12-17 22:00",
+    endedText: "2026-12-18 04:00"
+  });
+  assert.equal(data.mode, "keyless scripted dry run (no real model was called)");
+  assert.equal(data.isDryRun, true);
+  assert.equal(data.durationText, "6h 00m");
+  assert.equal(data.summary.cycles, 1);
+  assert.deepEqual(data.summary.flakyTests, ["t1"]);
+  assert.equal(data.summary.tirionOk, 1);
+  assert.equal(data.summary.verifyPassed, 1);
+  assert.equal(data.summary.gateOk, 1);
+  assert.equal(data.summary.merged.length, 1);
+  assert.ok(data.problems.some((problem) => problem.includes("keyless dry run")));
+  assert.equal(data.timeline.length, 5);
+  assert.ok(data.needsYou.length >= 1);
+
+  const html = buildMorningReportHtml(events, { shiftState, generatedAt: "2026-12-18T04:00:05.000Z" });
+  assert.equal(typeof html, "string");
+  assert.match(html, /^<!DOCTYPE html>/);
+});
+
+test("buildMorningReportHtml renders KPIs, timeline, problems, needs-you and a live badge", () => {
+  const events = [
+    { ts: "2026-12-17T22:00:00.000Z", event: "shift.started", mode: "google:gemini-3.5-flash" },
+    { ts: "2026-12-17T22:00:01.000Z", event: "cycle.started", cycleId: "cycle-001", mode: "live", model: "google:gemini-3.5-flash" },
+    { ts: "2026-12-17T22:00:02.000Z", event: "probe.completed", cycleId: "cycle-001", failed: 2 },
+    { ts: "2026-12-17T22:00:03.000Z", event: "probe.completed", cycleId: "cycle-001", failed: 1 },
+    { ts: "2026-12-17T22:00:04.000Z", event: "triage.recorded", cycleId: "cycle-001", flaky: ["a flaky", "b flaky"] },
+    { ts: "2026-12-17T22:00:05.000Z", event: "tirion.fix.finished", cycleId: "cycle-001", ok: true, exitCode: 0 },
+    { ts: "2026-12-17T22:00:06.000Z", event: "verify.finished", cycleId: "cycle-001", ok: true, failures: [], roundsRun: 3 },
+    { ts: "2026-12-17T22:00:07.000Z", event: "sonar.gate.finished", cycleId: "cycle-001", status: "OK" },
+    { ts: "2026-12-17T22:00:08.000Z", event: "cycle.finalized", cycleId: "cycle-001", status: "merged", commit: "abcdef1234567890" },
+    { ts: "2026-12-17T22:15:00.000Z", event: "cycle.started", cycleId: "cycle-002", mode: "live", model: "google:gemini-3.5-flash" },
+    { ts: "2026-12-17T22:15:06.000Z", event: "cycle.finalized", cycleId: "cycle-002", status: "nothing_to_do" },
+    { ts: "2026-12-17T22:30:01.000Z", event: "cycle.finalized", cycleId: "cycle-003", status: "blocked_by_quality_gate", reason: "gate is red" },
+    { ts: "2026-12-17T22:45:00.000Z", event: "cycle.failed", cycleId: "cycle-004", error: "model timeout" }
+  ];
+  const shiftState = { shiftId: "shift-2026-12-17-220000", startedAt: "2026-12-17T22:00:00.000Z", completedAt: "2026-12-18T04:00:00.000Z" };
+  const html = buildMorningReportHtml(events, { shiftState, generatedAt: "2026-12-18T04:00:05.000Z" });
+
+  assert.match(html, /<title>Night Shift — Morning Report<\/title>/);
+  assert.match(html, /<style>/);
+  assert.equal(/<script\b/i.test(html), false);
+  assert.equal(/https?:\/\//i.test(html), false);
+  assert.match(html, /shift-2026-12-17-220000/);
+  assert.match(html, /2026-12-17 22:00 UTC → 2026-12-18 04:00 UTC/);
+  assert.match(html, /6h 00m/);
+  assert.match(html, /live model/);
+  assert.match(html, /google:gemini-3\.5-flash/);
+  assert.equal(html.includes("Dry run"), false);
+
+  // KPI cards carry the computed values.
+  assert.match(html, /data-kpi="cycles"[\s\S]*?<p class="kpi-value">4<\/p>/);
+  assert.match(html, /data-kpi="probes"[\s\S]*?<p class="kpi-value">2<\/p>/);
+  assert.match(html, /data-kpi="flaky-tests"[\s\S]*?<p class="kpi-value">2<\/p>/);
+  assert.match(html, /data-kpi="tirion-fixes"[\s\S]*?<p class="kpi-value">1<\/p>/);
+  assert.match(html, /data-kpi="verification-passed"[\s\S]*?<p class="kpi-value">1<\/p>/);
+  assert.match(html, /data-kpi="quality-gate"[\s\S]*?<p class="kpi-value">OK<\/p>/);
+  assert.match(html, /data-kpi="merged-fixes"[\s\S]*?<p class="kpi-value">1<\/p>/);
+  assert.match(html, /data-kpi="quiet-cycles"[\s\S]*?<p class="kpi-value">1<\/p>/);
+
+  assert.match(html, /What went wrong/);
+  assert.match(html, /1 cycle\(s\): fix blocked by the quality gate — gate is red/);
+  assert.match(html, /1 cycle\(s\): workflow failed — model timeout/);
+  assert.match(html, /Timeline \(UTC\)/);
+  assert.match(html, /<td class="time">22:00<\/td>/);
+  assert.match(html, /merged fix after gate passed/);
+  assert.match(html, /Needs you/);
+  assert.match(html, /1 fix\(es\) blocked by the SonarQube quality gate — gate is red/);
+  assert.match(html, /Report generated at <span class="generated-at">2026-12-18T04:00:05\.000Z<\/span>/);
+});
+
+test("buildMorningReportHtml escapes dangerous characters and shows the dry-run badge", () => {
+  const events = [
+    { ts: "2026-12-17T22:00:00.000Z", event: "shift.started", mode: "keyless-scripted" },
+    { ts: "2026-12-17T22:00:01.000Z", event: "cycle.started", cycleId: "cycle-001", mode: "keyless-scripted", model: "nightshift-scripted" },
+    { ts: "2026-12-17T22:00:02.000Z", event: "triage.recorded", cycleId: "cycle-001", flaky: ["<script>alert(1)</script>", "quote\"name"] },
+    { ts: "2026-12-17T22:00:03.000Z", event: "cycle.failed", cycleId: "cycle-001", error: "boom <img src=x onerror=alert('x')> & more" }
+  ];
+  const html = buildMorningReportHtml(events, {
+    shiftState: { shiftId: "shift-<b>dry</b>", startedAt: "2026-12-17T22:00:00.000Z", completedAt: "2026-12-17T23:00:00.000Z" },
+    generatedAt: "2026-12-17T23:00:01.000Z"
+  });
+
+  assert.equal(html.includes("<script>alert(1)</script>"), false);
+  assert.equal(html.includes("<img src=x"), false);
+  assert.equal(/<script\b/i.test(html), false);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.match(html, /&lt;img src=x onerror=alert\(&#39;x&#39;\)&gt; &amp; more/);
+  assert.match(html, /shift-&lt;b&gt;dry&lt;\/b&gt;/);
+  assert.match(html, /quote&quot;name/);
+  assert.match(html, /keyless scripted dry run/);
+  assert.match(html, /class="badge badge-dry"/);
+  assert.match(html, /class="badge badge-warning">⚠ Dry run/);
 });

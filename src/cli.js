@@ -205,7 +205,7 @@ async function cmdShift(args) {
   }
 
   const result = await runShift({ cfg, hours, intervalMinutes, newShift: Boolean(values.new), keyless });
-  process.stdout.write(`\nShift complete: ${result.shiftDir}\nMorning report: ${result.reportPath}\n`);
+  process.stdout.write(`\nShift complete: ${result.shiftDir}\nMorning report: ${result.reportPath}\nMorning report (HTML): ${result.htmlPath}\n`);
 }
 
 function latestLogDir(runsDir) {
@@ -237,6 +237,7 @@ async function cmdReport(args) {
   const report = await generateMorningReport({ logDir, cfg, post: Boolean(values.post) });
   process.stdout.write(`${report.markdown}\n`);
   process.stdout.write(`Report written to ${report.reportPath}\n`);
+  process.stdout.write(`HTML report written to ${report.htmlPath}\n`);
   if (values.post) {
     process.stdout.write(report.posted ? "Morning report posted to webhook.\n" : `Webhook not posted: ${report.postReason}\n`);
   }
