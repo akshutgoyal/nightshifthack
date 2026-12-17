@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadConfig } from "../src/config.js";
-import { runGit } from "../src/git-target.js";
+import { ensureTargetRepo, runGit } from "../src/git-target.js";
 import { createLogger } from "../src/logger.js";
 import { readJsonIfExists, readJsonLines, writeJson } from "../src/storage.js";
 import { runTestSuite } from "../src/test-runner.js";
@@ -279,4 +279,88 @@ test("resumeCycle, discovery helpers and workflow validation cover edge cases", 
     () => buildCycleWorkflow({ agents: { scout: {}, fixer: {} }, input: { seeds: [1], timezones: [], targetDir: "/x" } }),
     /same length/
   );
+});
+
+function setupPullRequestTarget(root, configOverrides = {}) {
+  const ghMarker = join(root, "gh-called.json");
+  const ghBin = writeExecutable(
+    root,
+    "fake-gh.mjs",
+    `#!/usr/bin/env node\nimport { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(ghMarker)}, JSON.stringify(process.argv.slice(2)));\nprocess.stdout.write("https://github.com/example/repo/pull/77\\n");\n`
+  );
+  const setup = setupAt(root, { configOverrides: { openPullRequest: true, ghBin, ...configOverrides } });
+  const bare = join(root, "origin.git");
+  runGit(root, ["init", "--bare", "-b", "main", bare]);
+  ensureTargetRepo(setup.cfg, { log: () => {}, event: () => {} });
+  runGit(setup.cfg.targetDir, ["remote", "add", "origin", bare]);
+  return { ...setup, bare, ghMarker };
+}
+
+test("PR mode pushes the verified branch and opens a pull request instead of merging into main", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ns-workflow-pr-"));
+  const { cfg, logger, bare, ghMarker } = setupPullRequestTarget(root);
+  const runDir = join(cfg.runsDir, "cycle-pr");
+  const result = await runCycle({ cfg, logger, runDir, cycleId: "cycle-pr" });
+
+  assert.equal(result.status, "completed");
+  assert.equal(result.outcome.status, "pr_opened");
+  assert.equal(result.outcome.prUrl, "https://github.com/example/repo/pull/77");
+  assert.equal(result.outcome.branch, "nightshift/cycle-pr");
+  assert.match(result.outcome.commit, /^[0-9a-f]{40}$/);
+  assert.deepEqual(result.outcome.testsFixed, FLAKY_TESTS);
+  assert.equal(result.outcome.gateStatus, "OK");
+
+  // Local main is untouched: baseline commit only, no merge commit, clean tree.
+  assert.equal(runGit(cfg.targetDir, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout, "main");
+  assert.equal(runGit(cfg.targetDir, ["rev-list", "--count", "HEAD"]).stdout, "1");
+  assert.equal(runGit(cfg.targetDir, ["rev-list", "--merges", "--count", "HEAD"]).stdout, "0");
+  assert.equal(runGit(cfg.targetDir, ["log", "-1", "--pretty=%s"]).stdout, "chore: baseline demo service");
+  assert.equal(runGit(cfg.targetDir, ["status", "--porcelain"]).stdout, "");
+  assert.equal(runGit(cfg.targetDir, ["branch", "--list", "nightshift/*"]).stdout.includes("nightshift/cycle-pr"), true);
+
+  // The fix commit lives on the remote branch, and fix.patch was saved.
+  const remoteSha = runGit(root, ["--git-dir", bare, "rev-parse", "refs/heads/nightshift/cycle-pr"]).stdout;
+  assert.equal(remoteSha, result.outcome.commit);
+  assert.match(readFileSync(join(runDir, "fix.patch"), "utf8"), /date-label\.js/);
+
+  const events = readJsonLines(logger.eventsFile);
+  const count = (name) => events.filter((event) => event.event === name).length;
+  assert.equal(count("git.branch.pushed"), 1);
+  assert.equal(count("git.pr.opened"), 1);
+  assert.equal(count("git.branch.merged"), 0);
+  assert.equal(events.find((event) => event.event === "cycle.finalized").status, "pr_opened");
+  assert.equal(JSON.parse(readFileSync(ghMarker, "utf8"))[0], "pr");
+});
+
+test("PR mode never pushes or opens a PR when the quality gate or verification fails", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ns-workflow-pr-blocked-"));
+  const { cfg, logger, bare, ghMarker } = setupPullRequestTarget(root, {
+    sonarFetch: gateFetch("ERROR", [{ metricKey: "new_coverage", status: "ERROR", actualValue: "10" }])
+  });
+  const runDir = join(cfg.runsDir, "cycle-pr-red");
+  const result = await runCycle({ cfg, logger, runDir, cycleId: "cycle-pr-red" });
+
+  assert.equal(result.outcome.status, "blocked_by_quality_gate");
+  assert.equal(existsSync(ghMarker), false);
+  assert.equal(existsSync(join(runDir, "fix.patch")), false);
+  assert.equal(runGit(cfg.targetDir, ["rev-list", "--count", "HEAD"]).stdout, "1");
+  assert.equal(runGit(cfg.targetDir, ["branch", "--list", "nightshift/*"]).stdout, "");
+  assert.equal(runGit(root, ["--git-dir", bare, "rev-parse", "--verify", "refs/heads/nightshift/cycle-pr-red"], { allowFailure: true }).ok, false);
+  assert.equal(readJsonLines(logger.eventsFile).filter((event) => event.event === "git.pr.opened").length, 0);
+});
+
+test("PR mode reports pr_failed and discards the branch when gh cannot open the PR", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ns-workflow-pr-failed-"));
+  const failingGh = writeExecutable(root, "failing-gh.mjs", "#!/usr/bin/env node\nprocess.stderr.write('gh: not logged in\\n');\nprocess.exit(1);\n");
+  const { cfg, logger, bare } = setupPullRequestTarget(root, { ghBin: failingGh });
+  const runDir = join(cfg.runsDir, "cycle-pr-fail");
+  const result = await runCycle({ cfg, logger, runDir, cycleId: "cycle-pr-fail" });
+
+  assert.equal(result.outcome.status, "pr_failed");
+  assert.match(result.outcome.reason, /^gh pr create failed: gh: not logged in/);
+  assert.equal(runGit(cfg.targetDir, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout, "main");
+  assert.equal(runGit(cfg.targetDir, ["rev-list", "--count", "HEAD"]).stdout, "1");
+  assert.equal(runGit(cfg.targetDir, ["status", "--porcelain"]).stdout, "");
+  assert.equal(runGit(cfg.targetDir, ["branch", "--list", "nightshift/*"]).stdout, "");
+  assert.equal(runGit(root, ["--git-dir", bare, "rev-parse", "--verify", "refs/heads/nightshift/cycle-pr-fail"], { allowFailure: true }).ok, false);
 });

@@ -493,3 +493,45 @@ test("generateMorningReport still writes both reports when the sonar overview fa
   assert.match(readFileSync(result.reportPath, "utf8"), /Good morning/);
   assert.match(readFileSync(result.htmlPath, "utf8"), /Night Shift — Morning Report/);
 });
+
+test("morning report surfaces opened pull requests and treats pr_failed as a problem", () => {
+  const prUrl = "https://github.com/example/repo/pull/42?a=1&b=2";
+  const events = [
+    { ts: "2026-12-17T22:00:00.000Z", event: "shift.started", mode: "google:gemini-3.5-flash" },
+    { ts: "2026-12-17T22:00:01.000Z", event: "cycle.started", cycleId: "cycle-001", mode: "live", model: "google:gemini-3.5-flash" },
+    { ts: "2026-12-17T22:00:02.000Z", event: "triage.recorded", cycleId: "cycle-001", flaky: ["a flaky"] },
+    { ts: "2026-12-17T22:00:03.000Z", event: "tirion.fix.finished", cycleId: "cycle-001", ok: true, exitCode: 0 },
+    { ts: "2026-12-17T22:00:04.000Z", event: "verify.finished", cycleId: "cycle-001", ok: true, failures: [], roundsRun: 3 },
+    { ts: "2026-12-17T22:00:05.000Z", event: "sonar.gate.finished", cycleId: "cycle-001", status: "OK" },
+    { ts: "2026-12-17T22:00:06.000Z", event: "cycle.finalized", cycleId: "cycle-001", status: "pr_opened", prUrl, branch: "nightshift/cycle-001", commit: "abcdef1234567890" },
+    { ts: "2026-12-17T22:15:00.000Z", event: "cycle.finalized", cycleId: "cycle-002", status: "pr_failed", reason: "gh pr create failed: not logged in" }
+  ];
+  const shiftState = { shiftId: "shift-pr", startedAt: "2026-12-17T22:00:00.000Z", completedAt: "2026-12-18T04:00:00.000Z" };
+  const generatedAt = "2026-12-18T04:00:05.000Z";
+  const data = buildMorningReportData(events, { shiftState, generatedAt });
+
+  assert.equal(data.summary.prOpened.length, 1);
+  assert.equal(data.summary.merged.length, 0);
+  assert.equal(data.summary.otherProblems.length, 1);
+  assert.equal(data.summary.otherProblems[0].status, "pr_failed");
+  assert.equal(data.problems.some((problem) => problem.includes("pr_opened")), false);
+  assert.ok(data.problems.some((problem) => problem.includes("pr_failed: gh pr create failed: not logged in")));
+  assert.ok(data.needsYou.includes(`Review and merge pull request: ${prUrl} (cycle-001)`));
+  assert.ok(data.timeline.some((entry) => entry.text === `opened a pull request after gate passed: ${prUrl}`));
+
+  const report = buildMorningReport(events, { shiftState, generatedAt });
+  assert.match(report, /Merged after passing the gate:\*\* 0/);
+  assert.match(report, /Pull requests opened for review:\*\* 1/);
+  assert.match(report, /- \[ \] Review and merge pull request: https:\/\/github\.com\/example\/repo\/pull\/42\?a=1&b=2 \(cycle-001\)/);
+  assert.match(report, /1 cycle\(s\): pr_failed: gh pr create failed: not logged in/);
+  assert.match(report, /opened a pull request after gate passed: https:\/\/github\.com\/example\/repo\/pull\/42\?a=1&b=2/);
+  assert.equal(report.includes("pr_opened:"), false);
+  assert.equal(report.includes("merged fix after gate passed"), false);
+
+  const html = buildMorningReportHtml(events, { shiftState, generatedAt });
+  assert.match(html, /data-kpi="pull-requests-opened"[\s\S]*?<p class="kpi-value">1<\/p>/);
+  assert.match(html, /opened a pull request after gate passed: https:\/\/github\.com\/example\/repo\/pull\/42\?a=1&amp;b=2/);
+  assert.match(html, /Review and merge pull request: https:\/\/github\.com\/example\/repo\/pull\/42\?a=1&amp;b=2 \(cycle-001\)/);
+  assert.match(html, /<li><input type="checkbox" disabled aria-label="To do"> <span>Review and merge pull request:/);
+  assert.match(html, /pr_failed: gh pr create failed: not logged in/);
+});

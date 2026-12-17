@@ -25,6 +25,8 @@ test("loadConfig returns documented defaults", () => {
   assert.equal(config.morningReportWebhookUrl, "");
   assert.equal(config.defaultHours, 6);
   assert.equal(config.defaultIntervalMinutes, 15);
+  assert.equal(config.openPullRequest, false);
+  assert.equal(config.ghBin, "gh");
   assert.equal(config.keyless, false);
 });
 
@@ -43,6 +45,8 @@ test("loadConfig reads environment overrides and clamps bounds", () => {
     MORNING_REPORT_WEBHOOK_URL: "https://hooks.example.com/abc",
     NIGHTSHIFT_HOURS: "12.5",
     NIGHTSHIFT_INTERVAL_MINUTES: "30",
+    NIGHTSHIFT_OPEN_PR: "1",
+    GH_BIN: "/opt/gh",
     NIGHTSHIFT_KEYLESS: "1"
   });
   assert.equal(config.probeRounds, 5);
@@ -61,6 +65,8 @@ test("loadConfig reads environment overrides and clamps bounds", () => {
   assert.equal(config.morningReportWebhookUrl, "https://hooks.example.com/abc");
   assert.equal(config.defaultHours, 12.5);
   assert.equal(config.defaultIntervalMinutes, 30);
+  assert.equal(config.openPullRequest, true);
+  assert.equal(config.ghBin, "/opt/gh");
   assert.equal(config.keyless, true);
 
   const clamped = loadConfig({ NIGHTSHIFT_PROBE_ROUNDS: "1", NIGHTSHIFT_VERIFY_ROUNDS: "99", NIGHTSHIFT_HOURS: "nope", NIGHTSHIFT_INTERVAL_MINUTES: "0" });

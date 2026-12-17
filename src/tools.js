@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tool } from "@future-agi/omega-core";
 import { classifyProbeRounds, collectFailedTests } from "./flake-detector.js";
-import { cleanupFixBranch, mergeVerifiedFix, prepareFixBranch } from "./git-target.js";
+import { cleanupFixBranch, mergeVerifiedFix, openVerifiedPullRequest, prepareFixBranch } from "./git-target.js";
 import { readNumberedJsonFiles } from "./rounds.js";
 import { checkQualityGate } from "./sonar.js";
 import { readJsonIfExists, writeJson } from "./storage.js";
@@ -96,6 +96,24 @@ function decideOutcome({ cfg, branch, runDir, triage, tirion, verify, gate, cycl
   }
 
   const commitMessage = `fix(flaky): stabilize ${triage.flaky.join(", ")} [nightshift ${cycleId}]`;
+  if (cfg.openPullRequest) {
+    const prResult = openVerifiedPullRequest({ cfg, branch, runDir, commitMessage, logger, testNames: triage.flaky, cycleId });
+    if (!prResult.opened) {
+      cleanupFixBranch(cfg, branch, logger);
+      return { ...base, status: "pr_failed", reason: prResult.reason };
+    }
+    return {
+      ...base,
+      status: "pr_opened",
+      prUrl: prResult.prUrl,
+      branch,
+      commit: prResult.commit,
+      commitMessage,
+      testsFixed: triage.flaky,
+      gateStatus: gate.status
+    };
+  }
+
   const mergeResult = mergeVerifiedFix({ cfg, branch, runDir, commitMessage, logger });
   if (!mergeResult.merged) {
     cleanupFixBranch(cfg, branch, logger);

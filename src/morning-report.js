@@ -70,9 +70,10 @@ function summarizeEvents(events) {
     gateOk: gates.filter((item) => item.status === "OK").length,
     gateOther: gates.filter((item) => item.status !== "OK"),
     merged: finalized.filter((item) => item.status === "merged"),
+    prOpened: finalized.filter((item) => item.status === "pr_opened"),
     nothingToDo: finalized.filter((item) => item.status === "nothing_to_do").length,
     blocked: finalized.filter((item) => item.status === "blocked_by_quality_gate"),
-    otherProblems: finalized.filter((item) => !["merged", "nothing_to_do", "blocked_by_quality_gate"].includes(item.status)),
+    otherProblems: finalized.filter((item) => !["merged", "nothing_to_do", "blocked_by_quality_gate", "pr_opened"].includes(item.status)),
     resumes: resumes.length,
     cycleFailures
   };
@@ -104,6 +105,7 @@ function timelineText(event) {
       return `SonarQube quality gate: ${event.status}${event.reason ? ` (${event.reason})` : ""}`;
     case "cycle.finalized":
       if (event.status === "merged") return `merged fix after gate passed (commit \`${String(event.commit ?? "").slice(0, 7)}\`)`;
+      if (event.status === "pr_opened") return `opened a pull request after gate passed: ${event.prUrl ?? "unknown"}`;
       if (event.status === "nothing_to_do") return null;
       if (event.status === "blocked_by_quality_gate") return "fix blocked by the quality gate - not merged";
       return `cycle ended: ${event.status}${event.reason ? ` (${event.reason})` : ""}`;
@@ -173,6 +175,9 @@ function buildNeedsYou(summary) {
   for (const group of groupBy(summary.blocked, (item) => item.reason ?? "unknown reason")) {
     lines.push(`${group.items.length} fix(es) blocked by the SonarQube quality gate — ${group.key}`);
   }
+  for (const item of summary.prOpened) {
+    lines.push(`Review and merge pull request: ${item.prUrl ?? "unknown"} (${item.cycleId ?? "unknown"})`);
+  }
   for (const group of groupBy(summary.otherProblems, (item) => `${item.status}: ${item.reason ?? "unknown reason"}`)) {
     lines.push(`${group.items.length} cycle(s) need a look: ${group.key}`);
   }
@@ -227,6 +232,7 @@ function renderMorningReportMarkdown(data) {
   lines.push(`- **Verification:** ${summary.verifyPassed} passed, ${summary.verifyFailed} failed`);
   lines.push(`- **SonarQube quality gate:** ${summary.gateOk} OK, ${summary.gateOther.length} not OK`);
   lines.push(`- **Merged after passing the gate:** ${summary.merged.length}`);
+  lines.push(`- **Pull requests opened for review:** ${summary.prOpened.length}`);
   lines.push(`- **Quiet cycles (no flaky tests):** ${summary.nothingToDo}`);
   if (summary.resumes > 0) {
     lines.push(`- **Resumed after interruption:** ${summary.resumes} time(s) — work continued from the last saved step`);
@@ -295,6 +301,7 @@ function renderMorningReportHtml(data) {
     kpiCard("verification-passed", "Verification passed", summary.verifyPassed, `${summary.verifyFailed} failed`),
     kpiCard("quality-gate", "Quality gate status", qualityGateStatus(summary), `${summary.gateOk} OK · ${summary.gateOther.length} not OK`),
     kpiCard("merged-fixes", "Merged fixes", summary.merged.length, `${summary.blocked.length} blocked by the gate`),
+    kpiCard("pull-requests-opened", "Pull requests opened", summary.prOpened.length, "awaiting human review"),
     kpiCard("quiet-cycles", "Quiet cycles", summary.nothingToDo, "no flaky tests")
   ].join("\n");
 

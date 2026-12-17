@@ -109,3 +109,99 @@ export function mergeVerifiedFix({ cfg, branch, runDir, commitMessage, logger })
     return { merged: false, reason: error.message };
   }
 }
+
+function pullRequestUrl(stdout) {
+  const text = String(stdout ?? "");
+  const match = text.match(/https?:\/\/\S+\/pull\/\d+/);
+  if (match) return match[0];
+  for (const line of text.split("\n")) {
+    const trimmed = line.trim();
+    if (/^https?:\/\//.test(trimmed)) return trimmed;
+  }
+  return null;
+}
+
+function pullRequestBody({ cycleId, testNames, branch, runDir }) {
+  const tests = testNames.length > 0 ? testNames.map((name) => `- ${name}`).join("\n") : "- (none recorded)";
+  return [
+    "Automated Night Shift fix for human review — this branch was not merged automatically.",
+    "",
+    `- Cycle: ${cycleId ?? "unknown"}`,
+    `- Branch: ${branch}`,
+    `- Run artifacts: ${runDir}`,
+    "",
+    "Flaky tests addressed:",
+    tests,
+    "",
+    "Checks completed before opening this pull request:",
+    "- Fresh verification passed across new seeds and timezones.",
+    "- SonarQube quality gate returned OK.",
+    "",
+    "Please review and merge when ready."
+  ].join("\n");
+}
+
+/** Push the verified fix branch to origin and open a pull request with gh for human review. */
+export function openVerifiedPullRequest({ cfg, branch, runDir, commitMessage, logger, testNames = [], cycleId }) {
+  const target = cfg.targetDir;
+  let pushed = false;
+  let prUrl = null;
+  try {
+    const origin = runGit(target, ["remote", "get-url", "origin"], { allowFailure: true });
+    if (!origin.ok || origin.stdout.length === 0) {
+      return { opened: false, reason: "target repository has no origin remote" };
+    }
+
+    runGit(target, ["add", "-A"]);
+    const status = runGit(target, ["status", "--porcelain"]).stdout;
+    if (status.length === 0) {
+      return { opened: false, reason: "Tirion made no changes to the repository" };
+    }
+    const patch = runGit(target, ["diff", "--cached"]).stdout;
+    writeFileSync(join(runDir, "fix.patch"), `${patch}\n`);
+    runGit(target, ["commit", "-m", commitMessage]);
+    const branchCommit = runGit(target, ["rev-parse", "HEAD"]).stdout;
+
+    const push = runGit(target, ["push", "-u", "origin", branch], { allowFailure: true });
+    if (!push.ok) {
+      const detail = push.stderr || push.stdout || `exit ${push.status}`;
+      return { opened: false, reason: `git push failed: ${detail}` };
+    }
+    pushed = true;
+    logger?.log("GIT", `pushed fix branch ${branch} to origin`, { branch, commit: branchCommit });
+    logger?.event("git.branch.pushed", { branch, commit: branchCommit });
+
+    const body = pullRequestBody({ cycleId, testNames, branch, runDir });
+    const gh = spawnSync(
+      cfg.ghBin ?? "gh",
+      ["pr", "create", "--base", "main", "--head", branch, "--title", commitMessage, "--body", body],
+      { cwd: target, encoding: "utf8" }
+    );
+    const ghStdout = typeof gh.stdout === "string" ? gh.stdout : "";
+    const ghStderr = typeof gh.stderr === "string" ? gh.stderr : "";
+    const ghError = gh.error?.message ?? null;
+    if (ghError || gh.status !== 0) {
+      runGit(target, ["push", "origin", "--delete", branch], { allowFailure: true });
+      const detail = ghError ?? (ghStderr.trim() || ghStdout.trim() || `exit ${gh.status}`);
+      logger?.log("GIT", `gh pr create failed for ${branch}`, { reason: detail });
+      return { opened: false, reason: `gh pr create failed: ${detail}` };
+    }
+    prUrl = pullRequestUrl(ghStdout);
+    if (!prUrl) {
+      runGit(target, ["push", "origin", "--delete", branch], { allowFailure: true });
+      const detail = `no pull request URL in gh output: ${ghStdout.trim() || "(empty)"}`;
+      logger?.log("GIT", `gh pr create failed for ${branch}`, { reason: detail });
+      return { opened: false, reason: `gh pr create failed: ${detail}` };
+    }
+
+    runGit(target, ["checkout", "-f", "main"]);
+    logger?.log("GIT", `opened pull request ${prUrl} for ${branch}`, { prUrl, branch, commit: branchCommit });
+    logger?.event("git.pr.opened", { branch, commit: branchCommit, prUrl, cycleId });
+    return { opened: true, prUrl, branch, commit: branchCommit, branchCommit };
+  } catch (error) {
+    if (pushed && !prUrl) {
+      runGit(target, ["push", "origin", "--delete", branch], { allowFailure: true });
+    }
+    return { opened: false, reason: error.message };
+  }
+}

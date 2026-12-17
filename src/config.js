@@ -67,6 +67,8 @@ export function loadConfig(env = process.env, overrides = {}) {
     morningReportWebhookUrl: nonEmpty(env.MORNING_REPORT_WEBHOOK_URL) ?? "",
     defaultHours: toBoundedNumber(env.NIGHTSHIFT_HOURS, 6, { min: 0.01, max: 72 }),
     defaultIntervalMinutes: toBoundedNumber(env.NIGHTSHIFT_INTERVAL_MINUTES, 15, { min: 1, max: 720 }),
+    openPullRequest: env.NIGHTSHIFT_OPEN_PR === "1",
+    ghBin: nonEmpty(env.GH_BIN) ?? "gh",
     keyless: env.NIGHTSHIFT_KEYLESS === "1",
     ...overrides
   };
