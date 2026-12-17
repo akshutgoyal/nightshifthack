@@ -1,5 +1,6 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fetchSonarOverview } from "./sonar.js";
 import { readJsonIfExists, readJsonLines } from "./storage.js";
 
 export function formatDuration(ms) {
@@ -150,6 +151,23 @@ function buildProblems(summary, isDryRun) {
 
 const NOTHING_NEEDS_YOU = "Nothing — all clear.";
 
+function sonarSnapshotItems(sonar) {
+  const countText = (value, suffix = "") => (value === null || value === undefined ? "n/a" : `${value}${suffix}`);
+  const text = (value) => (value === null || value === undefined || value === "" ? "n/a" : String(value));
+  return [
+    { label: "Quality gate", value: text(sonar.qualityGate) },
+    { label: "Bugs", value: countText(sonar.bugs) },
+    { label: "Vulnerabilities", value: countText(sonar.vulnerabilities) },
+    { label: "Code smells", value: countText(sonar.codeSmells) },
+    { label: "Coverage", value: countText(sonar.coverage, "%") },
+    { label: "Duplicated lines", value: countText(sonar.duplicatedLinesDensity, "%") },
+    { label: "Lines of code", value: countText(sonar.linesOfCode) },
+    { label: "Maintainability rating", value: text(sonar.maintainabilityRating) },
+    { label: "Reliability rating", value: text(sonar.reliabilityRating) },
+    { label: "Security rating", value: text(sonar.securityRating) }
+  ];
+}
+
 function buildNeedsYou(summary) {
   const lines = [];
   for (const group of groupBy(summary.blocked, (item) => item.reason ?? "unknown reason")) {
@@ -166,7 +184,7 @@ function buildNeedsYou(summary) {
 }
 
 /** Compute the structured morning report data once; shared by the Markdown and HTML renderers. */
-export function buildMorningReportData(events, { shiftState, generatedAt = new Date().toISOString() } = {}) {
+export function buildMorningReportData(events, { shiftState, generatedAt = new Date().toISOString(), sonar } = {}) {
   const started = events.find((event) => event.event === "shift.started");
   const completed = events.findLast((event) => event.event === "shift.completed");
   const cycleStarted = events.find((event) => event.event === "cycle.started");
@@ -191,12 +209,13 @@ export function buildMorningReportData(events, { shiftState, generatedAt = new D
     summary,
     problems: buildProblems(summary, isDryRun),
     timeline: buildTimeline(events),
-    needsYou: buildNeedsYou(summary)
+    needsYou: buildNeedsYou(summary),
+    sonar: sonar ?? null
   };
 }
 
 function renderMorningReportMarkdown(data) {
-  const { shift, summary, mode, isDryRun, durationText, generatedAt, problems, timeline, needsYou } = data;
+  const { shift, summary, mode, isDryRun, durationText, generatedAt, problems, timeline, needsYou, sonar } = data;
   const lines = [];
   lines.push("# ☀️ Good morning — Night Shift report", "");
   lines.push(`**Shift:** \`${shift.id}\` · ${shift.startedText} UTC → ${shift.endedText} UTC (${durationText})`);
@@ -213,6 +232,12 @@ function renderMorningReportMarkdown(data) {
     lines.push(`- **Resumed after interruption:** ${summary.resumes} time(s) — work continued from the last saved step`);
   }
   lines.push("");
+
+  if (sonar?.available) {
+    lines.push("## SonarQube Cloud snapshot", "");
+    lines.push(...sonarSnapshotItems(sonar).map((item) => `- **${item.label}:** ${item.value}`));
+    lines.push("");
+  }
 
   lines.push("## What went wrong", "");
   if (problems.length === 0) lines.push("Nothing went wrong during this shift.");
@@ -253,7 +278,7 @@ function kpiCard(key, label, value, detail = "") {
 }
 
 function renderMorningReportHtml(data) {
-  const { shift, summary, mode, isDryRun, durationText, generatedAt, problems, timeline, needsYou } = data;
+  const { shift, summary, mode, isDryRun, durationText, generatedAt, problems, timeline, needsYou, sonar } = data;
 
   const modeClass = isDryRun ? "badge badge-dry" : "badge badge-live";
   const badges = [
@@ -292,6 +317,19 @@ ${problems.map((problem) => `        <li>${inlineHtml(problem)}</li>`).join("\n"
     : `<ul class="checklist">
 ${needsYou.map((line) => `        <li><input type="checkbox" disabled aria-label="To do"> <span>${inlineHtml(line)}</span></li>`).join("\n")}
       </ul>`;
+
+  const sonarHtml = sonar?.available
+    ? `
+
+    <section aria-labelledby="sonar-title">
+      <h2 id="sonar-title">SonarQube Cloud snapshot</h2>
+      <div class="panel">
+        <ul class="sonar-metrics">
+${sonarSnapshotItems(sonar).map((item) => `          <li><strong>${escapeHtml(item.label)}:</strong> ${escapeHtml(item.value)}</li>`).join("\n")}
+        </ul>
+      </div>
+    </section>`
+    : "";
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -377,6 +415,8 @@ ${needsYou.map((line) => `        <li><input type="checkbox" disabled aria-label
     }
     ul.problems { margin: 0; padding-left: 20px; }
     ul.problems li { margin: 4px 0; overflow-wrap: anywhere; }
+    ul.sonar-metrics { margin: 0; padding-left: 20px; }
+    ul.sonar-metrics li { margin: 4px 0; overflow-wrap: anywhere; }
     .empty { margin: 0; color: var(--muted); }
     .table-wrap { padding: 0; overflow-x: auto; }
     table.timeline { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -414,7 +454,7 @@ ${needsYou.map((line) => `        <li><input type="checkbox" disabled aria-label
       <div class="kpi-grid">
 ${kpis}
       </div>
-    </section>
+    </section>${sonarHtml}
 
     <section aria-labelledby="problems-title">
       <h2 id="problems-title">What went wrong</h2>
@@ -481,13 +521,28 @@ export async function postMorningReport({ url, markdown, fetchImpl = fetch }) {
 }
 
 /** Read events.jsonl from logDir, write morning-report.md and morning-report.html, and optionally post. */
-export async function generateMorningReport({ logDir, cfg, post = false, fetchImpl = fetch, generatedAt = new Date().toISOString() }) {
+export async function generateMorningReport({ logDir, cfg, post = false, fetchImpl = fetch, generatedAt = new Date().toISOString(), sonar }) {
   if (!existsSync(join(logDir, "events.jsonl"))) {
     throw new Error(`No events.jsonl found in ${logDir}`);
   }
   const events = readJsonLines(join(logDir, "events.jsonl"));
   const shiftState = readJsonIfExists(join(logDir, "shift.json")) ?? { shiftId: logDir.split("/").pop(), startedAt: events[0]?.ts };
-  const data = buildMorningReportData(events, { shiftState, generatedAt });
+
+  let sonarOverview = sonar;
+  if (sonarOverview === undefined && cfg?.sonarToken) {
+    try {
+      sonarOverview = await fetchSonarOverview({
+        hostUrl: cfg.sonarHostUrl,
+        projectKey: cfg.sonarProjectKey,
+        token: cfg.sonarToken,
+        fetchImpl: cfg.sonarFetch ?? fetchImpl
+      });
+    } catch (error) {
+      sonarOverview = { available: false, reason: error?.message ?? "SonarQube overview failed" };
+    }
+  }
+
+  const data = buildMorningReportData(events, { shiftState, generatedAt, sonar: sonarOverview });
   const markdown = renderMorningReportMarkdown(data);
   const html = renderMorningReportHtml(data);
   const reportPath = join(logDir, "morning-report.md");

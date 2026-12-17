@@ -334,3 +334,162 @@ test("buildMorningReportHtml escapes dangerous characters and shows the dry-run 
   assert.match(html, /class="badge badge-dry"/);
   assert.match(html, /class="badge badge-warning">⚠ Dry run/);
 });
+
+const overviewMeasures = [
+  { metric: "alert_status", value: "OK" },
+  { metric: "bugs", value: "3" },
+  { metric: "vulnerabilities", value: "0" },
+  { metric: "code_smells", value: "12" },
+  { metric: "coverage", value: "87.5" },
+  { metric: "duplicated_lines_density", value: "1.2" },
+  { metric: "ncloc", value: "4200" },
+  { metric: "sqale_rating", value: "1.0" },
+  { metric: "reliability_rating", value: "1.0" },
+  { metric: "security_rating", value: "1.0" }
+];
+
+const sonarAvailable = {
+  available: true,
+  qualityGate: "OK",
+  bugs: 3,
+  vulnerabilities: 0,
+  codeSmells: 12,
+  coverage: 87.5,
+  duplicatedLinesDensity: 1.2,
+  linesOfCode: 4200,
+  maintainabilityRating: "1.0",
+  reliabilityRating: "1.0",
+  securityRating: "1.0",
+  checkedAt: "2026-12-18T04:00:00.000Z",
+  projectKey: "project_key"
+};
+
+test("buildMorningReportData exposes the sonar overview", () => {
+  const absent = buildMorningReportData([], { generatedAt: "2026-12-18T04:00:05.000Z" });
+  assert.equal(absent.sonar, null);
+  const present = buildMorningReportData([], { generatedAt: "2026-12-18T04:00:05.000Z", sonar: sonarAvailable });
+  assert.deepEqual(present.sonar, sonarAvailable);
+});
+
+test("buildMorningReport includes the SonarQube Cloud snapshot between summary and problems", () => {
+  const events = [{ ts: "2026-12-17T22:00:00.000Z", event: "shift.started", mode: "keyless-scripted" }];
+  const report = buildMorningReport(events, { generatedAt: "2026-12-18T04:00:05.000Z", sonar: sonarAvailable });
+
+  assert.match(report, /## SonarQube Cloud snapshot/);
+  assert.match(report, /- \*\*Quality gate:\*\* OK/);
+  assert.match(report, /- \*\*Bugs:\*\* 3/);
+  assert.match(report, /- \*\*Vulnerabilities:\*\* 0/);
+  assert.match(report, /- \*\*Code smells:\*\* 12/);
+  assert.match(report, /- \*\*Coverage:\*\* 87\.5%/);
+  assert.match(report, /- \*\*Duplicated lines:\*\* 1\.2%/);
+  assert.match(report, /- \*\*Lines of code:\*\* 4200/);
+  assert.match(report, /- \*\*Maintainability rating:\*\* 1\.0/);
+  assert.match(report, /- \*\*Reliability rating:\*\* 1\.0/);
+  assert.match(report, /- \*\*Security rating:\*\* 1\.0/);
+
+  const summaryIndex = report.indexOf("Quiet cycles (no flaky tests)");
+  const sonarIndex = report.indexOf("## SonarQube Cloud snapshot");
+  const problemsIndex = report.indexOf("## What went wrong");
+  assert.ok(summaryIndex < sonarIndex && sonarIndex < problemsIndex);
+
+  const omitted = buildMorningReport(events, { generatedAt: "2026-12-18T04:00:05.000Z" });
+  assert.equal(omitted.includes("SonarQube Cloud snapshot"), false);
+  const unavailable = buildMorningReport(events, { generatedAt: "2026-12-18T04:00:05.000Z", sonar: { available: false, reason: "no token" } });
+  assert.equal(unavailable.includes("SonarQube Cloud snapshot"), false);
+});
+
+test("buildMorningReportHtml renders the SonarQube Cloud snapshot escaped between KPIs and problems", () => {
+  const events = [{ ts: "2026-12-17T22:00:00.000Z", event: "shift.started", mode: "keyless-scripted" }];
+  const hostile = { ...sonarAvailable, qualityGate: "<script>alert(1)</script>", projectKey: "<b>k</b>" };
+  const html = buildMorningReportHtml(events, { generatedAt: "2026-12-18T04:00:05.000Z", sonar: hostile });
+
+  assert.match(html, /<h2 id="sonar-title">SonarQube Cloud snapshot<\/h2>/);
+  assert.match(html, /Quality gate:<\/strong> &lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.match(html, /Bugs:<\/strong> 3/);
+  assert.match(html, /Coverage:<\/strong> 87\.5%/);
+  assert.equal(html.includes("<script>alert(1)</script>"), false);
+
+  const kpiIndex = html.indexOf("aria-labelledby=\"kpis-title\"");
+  const sonarIndex = html.indexOf("aria-labelledby=\"sonar-title\"");
+  const problemsIndex = html.indexOf("aria-labelledby=\"problems-title\"");
+  assert.ok(kpiIndex < sonarIndex && sonarIndex < problemsIndex);
+
+  const omitted = buildMorningReportHtml(events, { generatedAt: "2026-12-18T04:00:05.000Z" });
+  assert.equal(omitted.includes("SonarQube Cloud snapshot"), false);
+  const unavailable = buildMorningReportHtml(events, { generatedAt: "2026-12-18T04:00:05.000Z", sonar: { available: false, reason: "no token" } });
+  assert.equal(unavailable.includes("SonarQube Cloud snapshot"), false);
+});
+
+test("generateMorningReport fetches the sonar overview when a token is configured", async () => {
+  const dir = tempDir("ns-report-sonar-");
+  const events = [
+    { ts: "2026-12-17T22:00:00.000Z", event: "shift.started", mode: "keyless-scripted" },
+    { ts: "2026-12-17T22:00:01.000Z", event: "shift.completed" }
+  ];
+  writeFileSync(join(dir, "events.jsonl"), `${events.map((event) => JSON.stringify(event)).join("\n")}\n`);
+
+  let requestedUrl;
+  const result = await generateMorningReport({
+    logDir: dir,
+    cfg: {
+      sonarHostUrl: "https://sonar.example.com",
+      sonarProjectKey: "project_key",
+      sonarToken: "secret"
+    },
+    fetchImpl: async (url) => {
+      requestedUrl = url;
+      return { ok: true, json: async () => ({ component: { key: "project_key", measures: overviewMeasures } }) };
+    },
+    generatedAt: "2026-12-18T04:00:05.000Z"
+  });
+
+  assert.equal(requestedUrl.pathname, "/api/measures/component");
+  assert.equal(requestedUrl.searchParams.get("component"), "project_key");
+  assert.match(result.markdown, /## SonarQube Cloud snapshot/);
+  assert.match(result.markdown, /- \*\*Bugs:\*\* 3/);
+  assert.match(result.html, /SonarQube Cloud snapshot/);
+  assert.match(readFileSync(result.reportPath, "utf8"), /## SonarQube Cloud snapshot/);
+  assert.match(readFileSync(result.htmlPath, "utf8"), /SonarQube Cloud snapshot/);
+});
+
+test("generateMorningReport skips the sonar overview without a token", async () => {
+  const dir = tempDir("ns-report-nosonar-");
+  const events = [{ ts: "2026-12-17T22:00:00.000Z", event: "shift.started", mode: "keyless-scripted" }];
+  writeFileSync(join(dir, "events.jsonl"), `${events.map((event) => JSON.stringify(event)).join("\n")}\n`);
+
+  let called = false;
+  const result = await generateMorningReport({
+    logDir: dir,
+    cfg: { sonarHostUrl: "https://sonar.example.com", sonarProjectKey: "project_key" },
+    fetchImpl: async () => { called = true; return { ok: true, json: async () => ({}) }; },
+    generatedAt: "2026-12-18T04:00:05.000Z"
+  });
+
+  assert.equal(called, false);
+  assert.equal(result.markdown.includes("SonarQube Cloud snapshot"), false);
+  assert.equal(result.html.includes("SonarQube Cloud snapshot"), false);
+});
+
+test("generateMorningReport still writes both reports when the sonar overview fails", async () => {
+  const dir = tempDir("ns-report-sonarfail-");
+  const events = [{ ts: "2026-12-17T22:00:00.000Z", event: "shift.started", mode: "keyless-scripted" }];
+  writeFileSync(join(dir, "events.jsonl"), `${events.map((event) => JSON.stringify(event)).join("\n")}\n`);
+
+  const result = await generateMorningReport({
+    logDir: dir,
+    cfg: {
+      sonarHostUrl: "https://sonar.example.com",
+      sonarProjectKey: "project_key",
+      sonarToken: "secret"
+    },
+    fetchImpl: async () => ({ ok: false, status: 503 }),
+    generatedAt: "2026-12-18T04:00:05.000Z"
+  });
+
+  assert.equal(existsSync(result.reportPath), true);
+  assert.equal(existsSync(result.htmlPath), true);
+  assert.equal(result.markdown.includes("SonarQube Cloud snapshot"), false);
+  assert.equal(result.html.includes("SonarQube Cloud snapshot"), false);
+  assert.match(readFileSync(result.reportPath, "utf8"), /Good morning/);
+  assert.match(readFileSync(result.htmlPath, "utf8"), /Night Shift — Morning Report/);
+});
