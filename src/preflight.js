@@ -53,9 +53,11 @@ export function checkOmegaPackages(cfg) {
   const missing = REQUIRED_PACKAGES.filter(
     (name) => !existsSync(join(cfg.projectRoot, "node_modules", "@future-agi", name, "package.json"))
   );
-  return missing.length === 0
-    ? check("packages", "Omega packages", "pass", "@future-agi/omega-core, omega-sdk, omega-memory installed")
-    : check("packages", "Omega packages", "fail", `missing: ${missing.map((name) => `@future-agi/${name}`).join(", ")}`, "Run `npm install` in the project folder.");
+  if (missing.length === 0) {
+    return check("packages", "Omega packages", "pass", "@future-agi/omega-core, omega-sdk, omega-memory installed");
+  }
+  const missingList = missing.map((name) => `@future-agi/${name}`).join(", ");
+  return check("packages", "Omega packages", "fail", `missing: ${missingList}`, "Run `npm install` in the project folder.");
 }
 
 export function checkLiveModel({ cfg, env }) {

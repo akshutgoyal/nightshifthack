@@ -40,42 +40,64 @@ function byEvent(events, name) {
   return events.filter((event) => event.event === name);
 }
 
-function summarizeEvents(events) {
-  const cycleIds = new Set();
-  for (const event of events) {
-    if (event.cycleId && ["cycle.started", "cycle.finalized", "cycle.failed"].includes(event.event)) {
-      cycleIds.add(event.cycleId);
-    }
-  }
+const HANDLED_FINAL_STATUSES = ["merged", "pr_opened", "nothing_to_do", "blocked_by_quality_gate"];
 
+function isCycleBoundary(event) {
+  return Boolean(event.cycleId) && ["cycle.started", "cycle.finalized", "cycle.failed"].includes(event.event);
+}
+
+function countCycles(events) {
+  const ids = new Set();
+  for (const event of events) {
+    if (isCycleBoundary(event)) ids.add(event.cycleId);
+  }
+  return ids.size;
+}
+
+function uniqueFlakyTests(triages) {
+  const names = new Set();
+  for (const triage of triages) {
+    for (const name of triage.flaky ?? []) names.add(name);
+  }
+  return [...names].sort();
+}
+
+function totalFailedTests(probes) {
+  let total = 0;
+  for (const probe of probes) total += probe.failed ?? 0;
+  return total;
+}
+
+function finalizedWithStatus(finalized, status) {
+  return finalized.filter((item) => item.status === status);
+}
+
+function summarizeEvents(events) {
   const triages = byEvent(events, "triage.recorded");
-  const flakyTests = [...new Set(triages.flatMap((triage) => triage.flaky ?? []))].sort();
   const probes = byEvent(events, "probe.completed");
   const tirionFinishes = byEvent(events, "tirion.fix.finished");
   const verifies = byEvent(events, "verify.finished");
   const gates = byEvent(events, "sonar.gate.finished");
   const finalized = byEvent(events, "cycle.finalized");
-  const resumes = byEvent(events, "workflow.resumed");
-  const cycleFailures = byEvent(events, "cycle.failed");
 
   return {
-    cycles: cycleIds.size,
+    cycles: countCycles(events),
     probes: probes.length,
-    probeFailedTests: probes.reduce((sum, probe) => sum + (probe.failed ?? 0), 0),
-    flakyTests,
+    probeFailedTests: totalFailedTests(probes),
+    flakyTests: uniqueFlakyTests(triages),
     tirionAttempts: tirionFinishes.length,
     tirionOk: tirionFinishes.filter((item) => item.ok).length,
     verifyPassed: verifies.filter((item) => item.ok).length,
     verifyFailed: verifies.filter((item) => !item.ok).length,
     gateOk: gates.filter((item) => item.status === "OK").length,
     gateOther: gates.filter((item) => item.status !== "OK"),
-    merged: finalized.filter((item) => item.status === "merged"),
-    prOpened: finalized.filter((item) => item.status === "pr_opened"),
-    nothingToDo: finalized.filter((item) => item.status === "nothing_to_do").length,
-    blocked: finalized.filter((item) => item.status === "blocked_by_quality_gate"),
-    otherProblems: finalized.filter((item) => !["merged", "nothing_to_do", "blocked_by_quality_gate", "pr_opened"].includes(item.status)),
-    resumes: resumes.length,
-    cycleFailures
+    merged: finalizedWithStatus(finalized, "merged"),
+    prOpened: finalizedWithStatus(finalized, "pr_opened"),
+    nothingToDo: finalizedWithStatus(finalized, "nothing_to_do").length,
+    blocked: finalizedWithStatus(finalized, "blocked_by_quality_gate"),
+    otherProblems: finalized.filter((item) => !HANDLED_FINAL_STATUSES.includes(item.status)),
+    resumes: byEvent(events, "workflow.resumed").length,
+    cycleFailures: byEvent(events, "cycle.failed")
   };
 }
 
@@ -91,31 +113,57 @@ function describeMode(events) {
   return "keyless scripted dry run (no real model was called)";
 }
 
+function codeList(names) {
+  return names.map((name) => `\`${name}\``).join(", ");
+}
+
+function triageTimeline(event) {
+  if (!event.flaky || event.flaky.length === 0) return null;
+  return `flaky test(s) detected: ${codeList(event.flaky)}`;
+}
+
+function tirionTimeline(event) {
+  const exitCode = event.exitCode ?? 0;
+  return event.ok ? `Tirion finished the fix (exit ${exitCode})` : `Tirion fix failed: ${event.error ?? "unknown error"}`;
+}
+
+function verifyTimeline(event) {
+  if (event.ok) return `verification passed across ${event.roundsRun ?? "?"} fresh rounds`;
+  const failureSuffix = event.failures?.length ? `: ${event.failures.join(", ")}` : "";
+  return `verification failed${failureSuffix}`;
+}
+
+function gateTimeline(event) {
+  const reasonSuffix = event.reason ? ` (${event.reason})` : "";
+  return `SonarQube quality gate: ${event.status}${reasonSuffix}`;
+}
+
+function finalizedTimeline(event) {
+  if (event.status === "merged") return `merged fix after gate passed (commit \`${String(event.commit ?? "").slice(0, 7)}\`)`;
+  if (event.status === "pr_opened") return `opened a pull request after gate passed: ${event.prUrl ?? "unknown"}`;
+  if (event.status === "nothing_to_do") return null;
+  if (event.status === "blocked_by_quality_gate") return "fix blocked by the quality gate - not merged";
+  const reasonSuffix = event.reason ? ` (${event.reason})` : "";
+  return `cycle ended: ${event.status}${reasonSuffix}`;
+}
+
+function resumedTimeline(event) {
+  return `picked up interrupted work at step ${event.stepNumber ?? "?"} of ${event.totalSteps ?? "?"} (superstep ${event.superstep})`;
+}
+
+const TIMELINE_HANDLERS = {
+  "triage.recorded": triageTimeline,
+  "tirion.fix.finished": tirionTimeline,
+  "verify.finished": verifyTimeline,
+  "sonar.gate.finished": gateTimeline,
+  "cycle.finalized": finalizedTimeline,
+  "workflow.resumed": resumedTimeline,
+  "cycle.failed": (event) => `cycle failed: ${event.error}`
+};
+
 function timelineText(event) {
-  switch (event.event) {
-    case "triage.recorded":
-      if (!event.flaky || event.flaky.length === 0) return null;
-      return `flaky test(s) detected: ${event.flaky.map((name) => `\`${name}\``).join(", ")}`;
-    case "tirion.fix.finished":
-      return event.ok ? `Tirion finished the fix (exit ${event.exitCode ?? 0})` : `Tirion fix failed: ${event.error ?? "unknown error"}`;
-    case "verify.finished":
-      if (event.ok) return `verification passed across ${event.roundsRun ?? "?"} fresh rounds`;
-      return `verification failed${event.failures?.length ? `: ${event.failures.join(", ")}` : ""}`;
-    case "sonar.gate.finished":
-      return `SonarQube quality gate: ${event.status}${event.reason ? ` (${event.reason})` : ""}`;
-    case "cycle.finalized":
-      if (event.status === "merged") return `merged fix after gate passed (commit \`${String(event.commit ?? "").slice(0, 7)}\`)`;
-      if (event.status === "pr_opened") return `opened a pull request after gate passed: ${event.prUrl ?? "unknown"}`;
-      if (event.status === "nothing_to_do") return null;
-      if (event.status === "blocked_by_quality_gate") return "fix blocked by the quality gate - not merged";
-      return `cycle ended: ${event.status}${event.reason ? ` (${event.reason})` : ""}`;
-    case "workflow.resumed":
-      return `picked up interrupted work at step ${event.stepNumber ?? "?"} of ${event.totalSteps ?? "?"} (superstep ${event.superstep})`;
-    case "cycle.failed":
-      return `cycle failed: ${event.error}`;
-    default:
-      return null;
-  }
+  const handler = TIMELINE_HANDLERS[event.event];
+  return typeof handler === "function" ? handler(event) : null;
 }
 
 function buildTimeline(events, limit = 40) {
@@ -220,14 +268,15 @@ export function buildMorningReportData(events, { shiftState, generatedAt = new D
 }
 
 function renderMorningReportMarkdown(data) {
-  const { shift, summary, mode, isDryRun, durationText, generatedAt, problems, timeline, needsYou, sonar } = data;
+  const { shift, summary, mode, durationText, generatedAt, problems, timeline, needsYou, sonar } = data;
   const lines = [];
   lines.push("# ☀️ Good morning — Night Shift report", "");
   lines.push(`**Shift:** \`${shift.id}\` · ${shift.startedText} UTC → ${shift.endedText} UTC (${durationText})`);
   lines.push(`**Mode:** ${mode}`, "");
   lines.push("Good morning. Here is what happened while you were asleep:", "");
   lines.push(`- **Test-suite probes:** ${summary.probes} round(s) across ${summary.cycles} cycle(s) — ${summary.flakyTests.length} flaky test(s) found`);
-  lines.push(`- **Flaky tests:** ${summary.flakyTests.length > 0 ? summary.flakyTests.map((name) => `\`${name}\``).join(", ") : "none detected"}`);
+  const flakyText = summary.flakyTests.length > 0 ? codeList(summary.flakyTests) : "none detected";
+  lines.push(`- **Flaky tests:** ${flakyText}`);
   lines.push(`- **Tirion fixes:** ${summary.tirionAttempts} handed to Tirion, ${summary.tirionOk} completed`);
   lines.push(`- **Verification:** ${summary.verifyPassed} passed, ${summary.verifyFailed} failed`);
   lines.push(`- **SonarQube quality gate:** ${summary.gateOk} OK, ${summary.gateOther.length} not OK`);

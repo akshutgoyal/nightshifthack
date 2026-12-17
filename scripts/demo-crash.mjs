@@ -130,7 +130,8 @@ try {
   logger.log("PROOF", `  Scout triage calls: ${triageCount} (expected 1 - Scout was not re-run)`);
   logger.log("PROOF", `  workflow.resumed events: ${resumeEvents.length} (re-entered at superstep ${resumeEvents[0]?.superstep ?? "?"})`);
   logger.log("PROOF", `  resume process exit code: ${resumed.code}`);
-  logger.log("PROOF", `  cycle outcome after resume: ${outcome?.status ?? "unknown"}${outcome?.reason ? ` - ${outcome.reason}` : ""}`);
+  const outcomeReason = outcome?.reason ? ` - ${outcome.reason}` : "";
+  logger.log("PROOF", `  cycle outcome after resume: ${outcome?.status ?? "unknown"}${outcomeReason}`);
 
   const passes = resumed.code === 0 && probeCount === probeRounds && triageCount === 1 && resumeEvents.length === 1;
   if (!passes) {

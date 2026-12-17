@@ -88,6 +88,12 @@ function newCycleRunDir(runsDir, now = new Date()) {
   return dir;
 }
 
+function cycleDetail(outcome) {
+  if (outcome.reason) return ` — ${outcome.reason}`;
+  if (outcome.commit) return ` (commit ${String(outcome.commit).slice(0, 12)})`;
+  return "";
+}
+
 function printCycleResult(result, runDir) {
   if (result.alreadyCompleted) {
     process.stdout.write(`Cycle already completed: ${result.outcome?.status ?? "unknown"} (${runDir})\n`);
@@ -95,11 +101,30 @@ function printCycleResult(result, runDir) {
   }
   if (result.status === "completed") {
     const outcome = result.outcome ?? {};
-    const detail = outcome.reason ? ` — ${outcome.reason}` : outcome.commit ? ` (commit ${String(outcome.commit).slice(0, 12)})` : "";
-    process.stdout.write(`\nCycle completed: ${outcome.status ?? "succeeded"}${detail}\nRun artifacts: ${runDir}\n`);
+    process.stdout.write(`\nCycle completed: ${outcome.status ?? "succeeded"}${cycleDetail(outcome)}\nRun artifacts: ${runDir}\n`);
     return;
   }
   process.stdout.write(`\nCycle failed: ${result.error ?? "unknown error"}\nRun artifacts: ${runDir}\n`);
+}
+
+function finishCycleCommand(result, runDir) {
+  printCycleResult(result, runDir);
+  process.exitCode = result.status === "completed" ? 0 : 1;
+}
+
+async function startFreshCycle({ cfg, runDir, cycleId, demoHang, keyless }) {
+  const logger = createLogger(runDir);
+  const result = await runCycle({ cfg, logger, runDir, cycleId, demoHang, keyless });
+  finishCycleCommand(result, runDir);
+}
+
+async function resumeCycleAt({ cfg, runDir, state, keyless, autoResumed = false }) {
+  const logger = createLogger(state.logDir ?? runDir);
+  if (autoResumed) {
+    logger.log("CLI", `found interrupted cycle ${state.cycleId} in runs/ - resuming from its checkpoint (use --fresh for a new cycle)`);
+  }
+  const result = await resumeCycle({ cfg, logger, runDir, keyless });
+  finishCycleCommand(result, runDir);
 }
 
 async function cmdCycle(args) {
@@ -112,6 +137,7 @@ async function cmdCycle(args) {
   const cfg = buildConfig(values);
   const keyless = Boolean(values.keyless) || cfg.keyless;
   ensureDir(cfg.runsDir);
+  const demoHang = values["demo-hang"] ?? null;
 
   let runDir = values["run-dir"] ? resolve(PROJECT_ROOT, values["run-dir"]) : undefined;
   if (values.fresh) {
@@ -119,43 +145,32 @@ async function cmdCycle(args) {
     if (existsSync(join(runDir, "state.json"))) {
       throw new Error(`--fresh was given but ${runDir} already has a cycle state; pick a new --run-dir.`);
     }
-    const logger = createLogger(runDir);
-    const result = await runCycle({ cfg, logger, runDir, cycleId: basename(runDir), demoHang: values["demo-hang"] ?? null, keyless });
-    printCycleResult(result, runDir);
-    process.exitCode = result.status === "completed" ? 0 : 1;
+    await startFreshCycle({ cfg, runDir, cycleId: basename(runDir), demoHang, keyless });
     return;
   }
 
   if (runDir) {
     const state = readJsonIfExists(join(runDir, "state.json"));
-    if (state && state.status === "completed") {
+    if (state?.status === "completed") {
       printCycleResult({ alreadyCompleted: true, outcome: state.outcome }, runDir);
       return;
     }
-    const logger = createLogger(state?.logDir ?? runDir);
-    const result = state
-      ? await resumeCycle({ cfg, logger, runDir, keyless })
-      : await runCycle({ cfg, logger, runDir, cycleId: basename(runDir), demoHang: values["demo-hang"] ?? null, keyless });
-    printCycleResult(result, runDir);
-    process.exitCode = result.status === "completed" ? 0 : 1;
+    if (state) {
+      await resumeCycleAt({ cfg, runDir, state, keyless });
+      return;
+    }
+    await startFreshCycle({ cfg, runDir, cycleId: basename(runDir), demoHang, keyless });
     return;
   }
 
   const unfinished = findUnfinishedCycle(cfg.runsDir);
   if (unfinished) {
-    const logger = createLogger(unfinished.state.logDir ?? unfinished.dir);
-    logger.log("CLI", `found interrupted cycle ${unfinished.state.cycleId} in runs/ - resuming from its checkpoint (use --fresh for a new cycle)`);
-    const result = await resumeCycle({ cfg, logger, runDir: unfinished.dir, keyless });
-    printCycleResult(result, unfinished.dir);
-    process.exitCode = result.status === "completed" ? 0 : 1;
+    await resumeCycleAt({ cfg, runDir: unfinished.dir, state: unfinished.state, keyless, autoResumed: true });
     return;
   }
 
   runDir = newCycleRunDir(cfg.runsDir);
-  const logger = createLogger(runDir);
-  const result = await runCycle({ cfg, logger, runDir, cycleId: basename(runDir), demoHang: values["demo-hang"] ?? null, keyless });
-  printCycleResult(result, runDir);
-  process.exitCode = result.status === "completed" ? 0 : 1;
+  await startFreshCycle({ cfg, runDir, cycleId: basename(runDir), demoHang, keyless });
 }
 
 async function cmdResume(args) {

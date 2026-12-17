@@ -61,7 +61,8 @@ function fixerTurn(request, runDir) {
   const verify = latest("verify_fix");
   if (!verify?.ok) {
     const failures = verify?.failures ?? [];
-    return { content: `Verification failed${failures.length > 0 ? ` (${failures.join(", ")})` : ""}. Not sending this fix to the quality gate.` };
+    const failureSuffix = failures.length > 0 ? ` (${failures.join(", ")})` : "";
+    return { content: `Verification failed${failureSuffix}. Not sending this fix to the quality gate.` };
   }
   if (!latest("check_sonar_gate")) {
     return { content: "", toolCalls: [{ id: "fix-sonar", name: "check_sonar_gate", arguments: {} }] };
@@ -70,7 +71,8 @@ function fixerTurn(request, runDir) {
   if (gate?.status === "OK") {
     return { content: "Tirion's fix passed fresh verification rounds and the SonarQube quality gate is OK. Ready for the merge guard." };
   }
-  return { content: `Tirion's fix passed verification, but the SonarQube quality gate is ${gate?.status ?? "unknown"}${gate?.reason ? ` (${gate.reason})` : ""}. The merge will be blocked.` };
+  const reasonSuffix = gate?.reason ? ` (${gate.reason})` : "";
+  return { content: `Tirion's fix passed verification, but the SonarQube quality gate is ${gate?.status ?? "unknown"}${reasonSuffix}. The merge will be blocked.` };
 }
 
 /** Build the keyless scripted model dispatcher for one cycle run directory. */

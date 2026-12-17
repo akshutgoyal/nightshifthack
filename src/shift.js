@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createLogger } from "./logger.js";
 import { generateMorningReport } from "./morning-report.js";
-import { ensureDir, readJsonIfExists, writeJsonAtomic } from "./storage.js";
+import { ensureDir, writeJsonAtomic } from "./storage.js";
 import { findActiveShift, findUnfinishedCycle, listCycleStates, resumeCycle, runCycle } from "./workflow.js";
 
 export const realClock = {
@@ -40,6 +40,102 @@ function markPreviousShiftAbandoned(runsDir) {
   writeJsonAtomic(join(previous.shiftDir, "shift.json"), { ...previous.state, status: "abandoned" });
 }
 
+function findFreeShiftDir(runsDir, datePart, stampPart) {
+  let candidate = join(runsDir, datePart, `shift-${stampPart}`);
+  let suffix = 2;
+  while (existsSync(candidate)) {
+    candidate = join(runsDir, datePart, `shift-${stampPart}-${suffix}`);
+    suffix += 1;
+  }
+  return candidate;
+}
+
+function resolveShift({ cfg, runsDir, hours, intervalMinutes, newShift, clock, activeFile }) {
+  if (newShift) markPreviousShiftAbandoned(runsDir);
+  if (!newShift) {
+    const active = findActiveShift(runsDir);
+    if (active) return { shiftDir: active.shiftDir, shiftState: active.state, resumedShift: true };
+  }
+
+  const now = clock.now();
+  const datePart = now.toISOString().slice(0, 10);
+  const stampPart = stamp(now);
+  const shiftDir = findFreeShiftDir(runsDir, datePart, stampPart);
+  ensureDir(shiftDir);
+  const shiftState = {
+    shiftId: `shift-${datePart}-${stampPart}`,
+    shiftDir,
+    status: "running",
+    startedAt: now.toISOString(),
+    endsAt: new Date(now.getTime() + hours * 3_600_000).toISOString(),
+    hours,
+    intervalMinutes,
+    probeRounds: cfg.probeRounds
+  };
+  writeJsonAtomic(join(shiftDir, "shift.json"), shiftState);
+  writeJsonAtomic(activeFile, { shiftDir });
+  return { shiftDir, shiftState, resumedShift: false };
+}
+
+function logShiftStart({ cfg, logger, shiftDir, shiftState, resumedShift, keyless }) {
+  if (resumedShift) {
+    logger.log("SHIFT", `resuming shift ${shiftState.shiftId} (ends ${shiftState.endsAt})`);
+    logger.event("shift.resumed", { shiftDir, startedAt: shiftState.startedAt, endsAt: shiftState.endsAt });
+    return;
+  }
+  const mode = keyless || cfg.keyless ? "keyless-scripted" : (process.env.OMEGA_LIVE_MODEL?.trim() || "keyless-scripted");
+  logger.log("SHIFT", `night shift started: ${shiftState.hours}h, one cycle every ${shiftState.intervalMinutes} min, until ${shiftState.endsAt}`, { mode });
+  logger.event("shift.started", {
+    shiftDir,
+    hours: shiftState.hours,
+    intervalMinutes: shiftState.intervalMinutes,
+    endsAt: shiftState.endsAt,
+    probeRounds: cfg.probeRounds,
+    mode
+  });
+}
+
+async function resumeUnfinishedCycle({ cfg, logger, shiftDir, keyless }) {
+  const interrupted = findUnfinishedCycle(shiftDir);
+  if (!interrupted) return;
+  logger.log("SHIFT", `found unfinished cycle ${interrupted.state.cycleId} - resuming from checkpoint before continuing`);
+  logger.event("shift.resumed_cycle", { cycleId: interrupted.state.cycleId, dir: interrupted.dir });
+  const resumed = await resumeCycle({ cfg, logger, runDir: interrupted.dir, keyless });
+  logger.log("SHIFT", `resumed cycle ${interrupted.state.cycleId} finished with status ${resumed.status}`, { outcome: resumed.outcome?.status ?? resumed.error });
+}
+
+async function runOneShiftCycle({ cfg, logger, shiftDir, shiftState, cyclesDir, cycleIndex, keyless, clock }) {
+  const cycleId = `cycle-${String(cycleIndex).padStart(3, "0")}`;
+  const runDir = join(cyclesDir, cycleId);
+  logger.log("SHIFT", `starting ${cycleId} (${cycleIndex} in this shift)`);
+
+  let result;
+  try {
+    result = await runCycle({ cfg, logger, runDir, cycleId, cycleIndex, keyless });
+  } catch (error) {
+    logger.log("SHIFT", `${cycleId} crashed before completing: ${error.message}`);
+    logger.event("cycle.failed", { cycleId, error: error.message });
+    result = { status: "failed", error: error.message };
+  }
+  updateShiftState(shiftDir, shiftState, cyclesDir, clock);
+  const summary = result.status === "completed" ? result.outcome?.status ?? "completed" : `FAILED (${result.error ?? "unknown error"})`;
+  logger.log("SHIFT", `${cycleId} finished: ${summary}`);
+}
+
+async function runShiftLoop({ cfg, logger, shiftDir, shiftState, cyclesDir, intervalMinutes, keyless, clock }) {
+  const deadlineMs = Date.parse(shiftState.endsAt);
+  while (clock.now().getTime() < deadlineMs) {
+    const cycleIndex = nextCycleIndex(cyclesDir);
+    await runOneShiftCycle({ cfg, logger, shiftDir, shiftState, cyclesDir, cycleIndex, keyless, clock });
+
+    const remainingMs = deadlineMs - clock.now().getTime();
+    if (remainingMs <= 0) break;
+    const sleepMs = Math.min(intervalMinutes * 60_000, remainingMs);
+    logger.log("SHIFT", `sleeping ${Math.round(sleepMs / 60_000)} min until the next check`);
+    await clock.sleep(sleepMs);
+  }
+}
+
 /**
  * Run an unattended night shift: repeated probe → triage → repair → verify → gate cycles until
  * `hours` elapse, then write (and optionally post) the morning report.
@@ -60,102 +156,14 @@ export async function runShift({
 }) {
   ensureDir(runsDir);
   const activeFile = join(runsDir, ".active-shift.json");
-
-  let shiftDir;
-  let shiftState;
-  let resumedShift = false;
-
-  if (!newShift) {
-    const active = findActiveShift(runsDir);
-    if (active) {
-      shiftDir = active.shiftDir;
-      shiftState = active.state;
-      resumedShift = true;
-    }
-  }
-  if (newShift) markPreviousShiftAbandoned(runsDir);
-
-  if (!shiftDir) {
-    const now = clock.now();
-    const datePart = now.toISOString().slice(0, 10);
-    const stampPart = stamp(now);
-    let candidate = join(runsDir, datePart, `shift-${stampPart}`);
-    let suffix = 2;
-    while (existsSync(candidate)) {
-      candidate = join(runsDir, datePart, `shift-${stampPart}-${suffix}`);
-      suffix += 1;
-    }
-    shiftDir = candidate;
-    ensureDir(shiftDir);
-    shiftState = {
-      shiftId: `shift-${datePart}-${stampPart}`,
-      shiftDir,
-      status: "running",
-      startedAt: now.toISOString(),
-      endsAt: new Date(now.getTime() + hours * 3_600_000).toISOString(),
-      hours,
-      intervalMinutes,
-      probeRounds: cfg.probeRounds
-    };
-    writeJsonAtomic(join(shiftDir, "shift.json"), shiftState);
-    writeJsonAtomic(activeFile, { shiftDir });
-  }
-
+  const { shiftDir, shiftState, resumedShift } = resolveShift({ cfg, runsDir, hours, intervalMinutes, newShift, clock, activeFile });
   const logger = createLogger(shiftDir, { echo, now: clock.now });
-
-  if (resumedShift) {
-    logger.log("SHIFT", `resuming shift ${shiftState.shiftId} (ends ${shiftState.endsAt})`);
-    logger.event("shift.resumed", { shiftDir, startedAt: shiftState.startedAt, endsAt: shiftState.endsAt });
-  } else {
-    const mode = keyless || cfg.keyless ? "keyless-scripted" : (process.env.OMEGA_LIVE_MODEL?.trim() || "keyless-scripted");
-    logger.log("SHIFT", `night shift started: ${shiftState.hours}h, one cycle every ${shiftState.intervalMinutes} min, until ${shiftState.endsAt}`, { mode });
-    logger.event("shift.started", {
-      shiftDir,
-      hours: shiftState.hours,
-      intervalMinutes: shiftState.intervalMinutes,
-      endsAt: shiftState.endsAt,
-      probeRounds: cfg.probeRounds,
-      mode
-    });
-  }
+  logShiftStart({ cfg, logger, shiftDir, shiftState, resumedShift, keyless });
 
   const cyclesDir = join(shiftDir, "cycles");
   ensureDir(cyclesDir);
-
-  // First finish any cycle that a previous process died in the middle of.
-  const interrupted = findUnfinishedCycle(shiftDir);
-  if (interrupted) {
-    logger.log("SHIFT", `found unfinished cycle ${interrupted.state.cycleId} - resuming from checkpoint before continuing`);
-    logger.event("shift.resumed_cycle", { cycleId: interrupted.state.cycleId, dir: interrupted.dir });
-    const resumed = await resumeCycle({ cfg, logger, runDir: interrupted.dir, keyless });
-    logger.log("SHIFT", `resumed cycle ${interrupted.state.cycleId} finished with status ${resumed.status}`, { outcome: resumed.outcome?.status ?? resumed.error });
-  }
-
-  const deadlineMs = Date.parse(shiftState.endsAt);
-  while (clock.now().getTime() < deadlineMs) {
-    const cycleIndex = nextCycleIndex(cyclesDir);
-    const cycleId = `cycle-${String(cycleIndex).padStart(3, "0")}`;
-    const runDir = join(cyclesDir, cycleId);
-    logger.log("SHIFT", `starting ${cycleId} (${cycleIndex} in this shift)`);
-
-    let result;
-    try {
-      result = await runCycle({ cfg, logger, runDir, cycleId, cycleIndex, keyless });
-    } catch (error) {
-      logger.log("SHIFT", `${cycleId} crashed before completing: ${error.message}`);
-      logger.event("cycle.failed", { cycleId, error: error.message });
-      result = { status: "failed", error: error.message };
-    }
-    updateShiftState(shiftDir, shiftState, cyclesDir, clock);
-    const summary = result.status === "completed" ? result.outcome?.status ?? "completed" : `FAILED (${result.error ?? "unknown error"})`;
-    logger.log("SHIFT", `${cycleId} finished: ${summary}`);
-
-    const remainingMs = deadlineMs - clock.now().getTime();
-    if (remainingMs <= 0) break;
-    const sleepMs = Math.min(intervalMinutes * 60_000, remainingMs);
-    logger.log("SHIFT", `sleeping ${Math.round(sleepMs / 60_000)} min until the next check`);
-    await clock.sleep(sleepMs);
-  }
+  await resumeUnfinishedCycle({ cfg, logger, shiftDir, keyless });
+  await runShiftLoop({ cfg, logger, shiftDir, shiftState, cyclesDir, intervalMinutes, keyless, clock });
 
   const completedAt = clock.now().toISOString();
   shiftState.cyclesCompleted = countCompletedCycles(cyclesDir);

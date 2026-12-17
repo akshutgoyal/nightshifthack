@@ -22,7 +22,7 @@ test("checkQualityGate fails closed without a token or project key", async () =>
 });
 
 test("checkQualityGate rejects invalid host URLs without fetching", async () => {
-  const result = await checkQualityGate({ ...baseArgs, hostUrl: "http://[bad", fetchImpl: async () => { throw new Error("should not fetch"); } });
+  const result = await checkQualityGate({ ...baseArgs, hostUrl: "https://[bad", fetchImpl: async () => { throw new Error("should not fetch"); } });
   assert.equal(result.status, "blocked");
   assert.match(result.reason, /Invalid SONAR_HOST_URL/);
 });
@@ -148,7 +148,7 @@ test("fetchSonarOverview fails soft without token or project key", async () => {
 });
 
 test("fetchSonarOverview rejects invalid host URLs without fetching", async () => {
-  const result = await fetchSonarOverview({ ...baseArgs, hostUrl: "http://[bad", fetchImpl: async () => { throw new Error("should not fetch"); } });
+  const result = await fetchSonarOverview({ ...baseArgs, hostUrl: "https://[bad", fetchImpl: async () => { throw new Error("should not fetch"); } });
   assert.equal(result.available, false);
   assert.match(result.reason, /Invalid SONAR_HOST_URL/);
 });

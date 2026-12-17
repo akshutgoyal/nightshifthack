@@ -2,8 +2,10 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
+const GIT_BIN = process.env.GIT_BIN?.trim() || (existsSync("/usr/bin/git") ? "/usr/bin/git" : "git");
+
 export function runGit(cwd, args, { allowFailure = false } = {}) {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+  const result = spawnSync(GIT_BIN, args, { cwd, encoding: "utf8" });
   if (result.error) throw result.error;
   const ok = result.status === 0;
   const stdout = (result.stdout ?? "").trim();
@@ -15,7 +17,9 @@ export function runGit(cwd, args, { allowFailure = false } = {}) {
 }
 
 export function sanitizeBranchPart(value) {
-  const cleaned = String(value).replaceAll(/[^a-zA-Z0-9._-]+/g, "-").replaceAll(/^-+|-+$/g, "");
+  let cleaned = String(value).replaceAll(/[^a-zA-Z0-9._-]+/g, "-");
+  while (cleaned.startsWith("-")) cleaned = cleaned.slice(1);
+  while (cleaned.endsWith("-")) cleaned = cleaned.slice(0, -1);
   return cleaned.length > 0 ? cleaned : "cycle";
 }
 

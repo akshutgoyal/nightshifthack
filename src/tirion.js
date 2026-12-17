@@ -58,13 +58,15 @@ export function runTirionFix({ bin = "tirion", targetDir, prompt, timeoutSeconds
       finish({ ok: false, exitCode: null, signal: null, stdout, stderr, error: error.message, timedOut: false });
     });
     child.on("close", (code, signal) => {
+      const signalSuffix = signal ? ` (${signal})` : "";
+      const error = code === 0 ? undefined : `Tirion exited with code ${code ?? "null"}${signalSuffix}`;
       finish({
         ok: code === 0,
         exitCode: code,
         signal,
         stdout: stdout.trim(),
         stderr: stderr.trim(),
-        error: code === 0 ? undefined : `Tirion exited with code ${code ?? "null"}${signal ? ` (${signal})` : ""}`,
+        error,
         timedOut: signal === "SIGKILL"
       });
     });

@@ -35,7 +35,7 @@ test("loadConfig reads environment overrides and clamps bounds", () => {
     NIGHTSHIFT_PROBE_ROUNDS: "5",
     NIGHTSHIFT_VERIFY_ROUNDS: "2",
     NIGHTSHIFT_TARGET_DIR: "custom/target",
-    NIGHTSHIFT_RUNS_DIR: "/tmp/custom-runs",
+    NIGHTSHIFT_RUNS_DIR: "/opt/custom-runs",
     TIRION_BIN: "/opt/tirion",
     TIRION_TIMEOUT_SECONDS: "99999",
     NIGHTSHIFT_MAX_FIX_ATTEMPTS: "0",
@@ -55,7 +55,7 @@ test("loadConfig reads environment overrides and clamps bounds", () => {
   assert.equal(config.probeTimezones[4], "UTC");
   assert.equal(config.verifyRounds, 2);
   assert.equal(config.targetDir, `${PROJECT_ROOT}/custom/target`);
-  assert.equal(config.runsDir, "/tmp/custom-runs");
+  assert.equal(config.runsDir, "/opt/custom-runs");
   assert.equal(config.tirionBin, "/opt/tirion");
   assert.equal(config.tirionTimeoutSeconds, 7200);
   assert.equal(config.maxFixAttempts, 1);
