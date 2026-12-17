@@ -65,6 +65,18 @@ Observed:
 
 All three were reviewed, independently tested (`npm test`: 80/80) and committed with "built with Tirion" messages. A subsequent refactor (`4226447`) cleared all SonarJS recommended-rule lint findings.
 
+## 4. Short timed shift smoke test (live model + real Tirion)
+
+Command (temporary dirs + local mock gate, 0.03h window = 108s):
+
+```bash
+NIGHTSHIFT_RUNS_DIR=/tmp/... NIGHTSHIFT_TARGET_DIR=/tmp/... \
+SONAR_HOST_URL="http://127.0.0.1:45680" SONAR_TOKEN="test-token" \
+node src/cli.js shift --hours 0.03 --interval-minutes 5 --new
+```
+
+Observed: `shift.started` mode `openai-compatible:deepseek/deepseek-v4.1-flash`; cycle-001 ran with the live model + real Tirion and merged (`349b59774eb1...`) after verification + gate OK; fixed the fixture target so only one cycle was needed; shift completed on its deadline and wrote `morning-report.md` **and** `morning-report.html` (9,379 bytes) including the SonarQube Cloud snapshot panel and timeline. This confirms the unattended shift loop and both report formats work live end to end (the official run must still be a full 6+ hours against the real SonarQube Cloud gate).
+
 ## What is still external / not done
 
 1. **SonarQube Cloud account + project import** for `akshutgoyal/nightshifthack` (org `akshutgoyal`, project key `akshutgoyal_nightshifthack`) and a user token in `.env` + GitHub secret `SONAR_TOKEN`; then confirm the quality gate passes on `main` (CI workflow is ready and already green with scan steps skipped).
