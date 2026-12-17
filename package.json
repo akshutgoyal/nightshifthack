@@ -16,6 +16,7 @@
     "nightshift:6h": "node src/cli.js shift --hours 6 --interval-minutes 15",
     "report": "node src/cli.js report",
     "status": "node src/cli.js status",
+    "preflight": "node src/cli.js preflight",
     "demo:reset": "node src/cli.js demo-reset",
     "demo:crash": "node scripts/demo-crash.mjs"
   },

@@ -6,6 +6,7 @@ import { loadConfig, overrideConfig, PROJECT_ROOT } from "./config.js";
 import { ensureTargetRepo } from "./git-target.js";
 import { createLogger } from "./logger.js";
 import { generateMorningReport } from "./morning-report.js";
+import { formatPreflight, runPreflight } from "./preflight.js";
 import { ensureDir, readJsonIfExists } from "./storage.js";
 import { runShift } from "./shift.js";
 import { findActiveShift, findResumableCycle, findUnfinishedCycle, resumeCycle, runCycle } from "./workflow.js";
@@ -20,6 +21,7 @@ Commands:
   shift              Run unattended cycles until --hours elapse, then write the morning report
   report             Print/write the morning report for the latest run
   status             Show config, active shift, and checkpoint status as JSON
+  preflight          Check live model, Tirion auth, SonarQube gate, GitHub remote and 6h run log
   demo-reset         Delete and recreate .nightshift/target from fixtures/demo-repo
 
 Common options:
@@ -278,6 +280,14 @@ function cmdStatus(args) {
   process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
 }
 
+async function cmdPreflight(args) {
+  const values = parseOptions(args, COMMON_OPTIONS);
+  const cfg = buildConfig(values);
+  const result = await runPreflight({ cfg });
+  process.stdout.write(`${formatPreflight(result)}\n`);
+  process.exitCode = result.ok ? 0 : 1;
+}
+
 function cmdDemoReset(args) {
   const values = parseOptions(args, COMMON_OPTIONS);
   const cfg = buildConfig(values);
@@ -308,6 +318,9 @@ async function main(argv) {
       break;
     case "status":
       cmdStatus(rest);
+      break;
+    case "preflight":
+      await cmdPreflight(rest);
       break;
     case "demo-reset":
       cmdDemoReset(rest);
