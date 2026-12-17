@@ -77,46 +77,49 @@ Chosen idea: **Flaky test hunter**. Omega agents rerun tests overnight and find 
 - Real, recurring developer pain (order-dependent shared state and timezone-dependent dates are classic flakes).
 - Self-contained demo fixture (`fixtures/demo-repo`) reproduces both bugs deterministically via seeded test order and timezone.
 - Cleanly hits the **Best** tier: Scout classifies flakes, Fixer hands every patch to **Tirion** (`tirion --prompt`), and the deterministic finalize guard merges only when fresh verification passes **and** the **SonarQube quality gate** returns `OK` (fail-closed without token).
-- Natural **Best Morning Report** bonus: `morning-report.md` with summary, honest "What went wrong", timeline and "Needs you", optionally posted to Slack/Discord.
+- Natural **Best Morning Report** bonus: `morning-report.md` **and a self-contained one-page `morning-report.html` dashboard** (built with Tirion) with summary KPIs, SonarQube Cloud snapshot, honest "What went wrong", timeline and "Needs you" (including PRs awaiting review), optionally posted to Slack/Discord.
 - Strong Omega story: two agents with distinct tools and handoff, atomic checkpoint after every superstep, agent-tool guardrails, crash-safe shift loop, readable timestamped logs.
 
 Other official ideas (if you pivot or extend): tech debt night crew, dependency night watch, issue triage desk, overnight incident watcher, docs drift fixer, pull request babysitter, alert triage desk, config drift checker. See the hackathon page for details.
 
 ## Checklist — what is done vs what you must do
 
-### Already set up in this repo
+### Already done
 
 - [x] Project scaffold on Omega packages (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory` from npm — nothing from `@omega/*` scope)
 - [x] Two agents with clear roles and handoff + durable checkpoint/resume + timestamped `runs/` logs
-- [x] Pull-the-plug demo script (`npm run demo:crash`) passing keyless
-- [x] Morning report generator + optional Slack/Discord webhook
-- [x] 55 tests + coverage (`npm run test:coverage`) producing `coverage/lcov.info`
-- [x] `sonar-project.properties` + `.github/workflows/ci.yml` (tests → coverage → Sonar scan → quality gate)
-- [x] `.env.example`, README, demo script doc, Tirion prompt doc
+- [x] Pull-the-plug demo script (`npm run demo:crash`) passing keyless **and** verified live with real model + real Tirion against a local mock gate ([LIVE_VERIFICATION.md](LIVE_VERIFICATION.md))
+- [x] Morning report: Markdown + one-page HTML dashboard + SonarQube Cloud project snapshot + optional Slack/Discord webhook (HTML dashboard and snapshot built with Tirion sessions 01–02)
+- [x] Optional PR mode after gate pass (`NIGHTSHIFT_OPEN_PR=1`): pushes verified branch + opens `gh pr create` PR for human review, fail-closed (built with Tirion session 03)
+- [x] `preflight` submission readiness checker (`npm run preflight`)
+- [x] 80 tests + coverage (`npm run test:coverage` → `coverage/lcov.info`), SonarJS recommended-rule lint clean
+- [x] `sonar-project.properties` + `.github/workflows/ci.yml` (tests → coverage → Sonar scan → quality gate), CI green on Node 22
+- [x] `.env.example`, README, DEMO, TIRION_PROMPT, LIVE_VERIFICATION and `docs/tirion-sessions/` evidence
 - [x] Omega CLI 1.5.0 and Tirion CLI 0.5.0 installed on this machine
-- [ ] Real model provider key configured for Omega (`.env`: `OMEGA_LIVE_MODEL` + vendor key)
-- [ ] Tirion authenticated (`tirion auth login` or `tirion auth set <provider>`; verify with `tirion doctor`)
-- [ ] Further development done *with Tirion* (see `docs/TIRION_PROMPT.md`) so the project is genuinely built with it
-- [ ] Public GitHub repo pushed and imported into SonarQube Cloud; quality gate passing on `main`
-- [ ] `SONAR_TOKEN` set locally in `.env` and as a GitHub Actions secret `SONAR_TOKEN`; CI scan green
-- [ ] Unattended **6-hour** shift run with real model + real Tirion + green gate (`npm run nightshift:6h`), log committed under `runs/`
-- [ ] Pull-the-plug test recorded live (`npm run demo:crash -- --live` or manual kill + restart)
-- [ ] Demo video recorded (≤ 3:00) following `docs/DEMO.md`
-- [ ] Morning report bonus shown in demo (and posted to Slack/Discord if you want)
-- [ ] Starred `future-agi/omega` on GitHub (bonus draw)
-- [ ] Feedback form on Tirion and Omega submitted (required)
-- [ ] Registered and submitted on the WeMakeDevs project page before **Dec 23, 11:59 PM IST**, with repo + SonarQube link + video + feedback form (+ X/LinkedIn links if going for the bonus social post)
+- [x] Live Omega model configured in local gitignored `.env` (Command Code OpenAI-compatible endpoint) and a live cycle verified end-to-end (Scout triage → real Tirion fix → verification → gate → merge)
+- [x] Tirion authenticated via custom `ccgoat` OpenAI-compatible provider profile; three real Tirion sessions built features (commits `0a5325b`, `2eb9ffa`, `b7cb4c5`)
+- [x] Public GitHub repo pushed: https://github.com/akshutgoyal/nightshifthack (CI green; Sonar scan steps skip until `SONAR_TOKEN` secret exists)
+
+### Still required (external accounts / time / recording)
+
+- [ ] **SonarQube Cloud**: sign in with GitHub, create/confirm organization `akshutgoyal`, import `akshutgoyal/nightshifthack` (expected project key `akshutgoyal_nightshifthack`), create a token, add GitHub secret `SONAR_TOKEN` + `.env` `SONAR_TOKEN`; confirm the CI scan and the **quality gate passes on `main`** (update `sonar-project.properties` if keys differ)
+- [ ] Re-run `npm run preflight` — only the 6-hour run should remain ❌ (plus the target-repo warning)
+- [ ] **Unattended 6-hour shift with the real gate green**: `npm run nightshift:6h` (or `node src/cli.js shift --hours 6 --interval-minutes 15`), keep machine awake, then commit `runs/<date>/shift-*/` (timestamped log, events, `morning-report.md`, `morning-report.html`)
+- [ ] **Pull-the-plug test recorded live** with the real gate: `npm run demo:crash -- --live` (or manual kill + rerun) — verify outcome `merged` or `pr_opened`
+- [ ] **Demo video** ≤ 3:00 following [DEMO.md](DEMO.md): Tirion building, SonarQube gate passing, agents at work, 6h log, HTML morning report, pull-the-plug test
+- [ ] **Best Morning Report bonus** shown in demo (HTML dashboard + optionally Slack/Discord webhook `MORNING_REPORT_WEBHOOK_URL`)
+- [ ] **Star `future-agi/omega`** on GitHub (bonus draw)
+- [ ] **Feedback form on Tirion and Omega** submitted (required; goes to Sonar + Future AGI)
+- [ ] **Register + submit on the WeMakeDevs Night Shift page** before **Dec 23, 11:59 PM IST** with repo link, SonarQube project link, demo video, feedback form (+ X/LinkedIn post links for the social bonus)
+- [ ] **Social bonus (optional):** post on both X and LinkedIn saying it is for the Night Shift hackathon and tagging Sonar, Future AGI and WeMakeDevs
 
 ### Suggested order of next steps
 
-1. **Register** on the WeMakeDevs Night Shift page (Sign in with GitHub) so the clock and submission form are available.
-2. **Get credentials:**
-   - Omega model: free-tier options include Google Gemini (`GEMINI_API_KEY`) or Groq (`GROQ_API_KEY`); set `OMEGA_LIVE_MODEL` in `.env`.
-   - Tirion: `tirion auth login` (you can use API key, ChatGPT sign-in or GitHub Copilot). Confirm `tirion doctor` shows the provider configured.
-3. **Publish + Sonar:** push this repo to GitHub (public), sign up at SonarQube Cloud with GitHub, import the repo, add `SONAR_TOKEN` to GitHub Secrets, push a commit and confirm the CI scan + quality gate pass on `main`. Update `sonar-project.properties` if SonarQube generated a different project key or organization. Copy the token into `.env`.
-4. **Use Tirion to build:** open Tirion in this folder and give it focused tasks (see `docs/TIRION_PROMPT.md`) — e.g. add a PR-opening step after the gate, enrich the morning report, add a SonarQube issue-driven follow-up, fix any SonarQube issues. Commit on top of the starter so history shows Tirion's work.
-5. **Smoke tests:** `npm run demo:reset`, then `npm run cycle` with real credentials; open `runs/.../outcome.json`, `tirion.json`, `gate.json`, `verify.json`; you should see `merged` only if the SonarQube gate is `OK`. Then run `npm run demo:crash -- --live` and fix anything that differs from the dry run.
-6. **Six-hour run:** schedule a convenient 6-hour window (e.g. overnight) and run `npm run nightshift:6h` (or `node src/cli.js shift --hours 6 --interval-minutes 15`). Keep the machine awake. Commit the produced `runs/<date>/shift-*/` directory and `morning-report.md`. If it is interrupted, run the same command again — it resumes.
-7. **Record the demo:** follow `docs/DEMO.md` (≤ 3:00). Show Tirion building, agents at work, the 6h log, the morning report, and the pull-the-plug test.
-8. **Extras:** star Omega, optionally post on X + LinkedIn with the four required tags, and set `MORNING_REPORT_WEBHOOK_URL` to post the morning report to Slack/Discord for the bonus.
-9. **Submit** before the deadline with all links, and fill the feedback form on Tirion and Omega.
+1. **Register + star:** sign in on the [WeMakeDevs Night Shift page](https://www.wemakedevs.org/hackathons/nightshift) (creates your submission entry) and star [future-agi/omega](https://github.com/future-agi/omega) while logged in.
+2. **SonarQube Cloud (the main blocker):** sign up/login at SonarQube Cloud with GitHub → create organization `akshutgoyal` (default for a personal account) → import `akshutgoyal/nightshifthack` → project key should be `akshutgoyal_nightshifthack` (if not, update `sonar-project.properties` and `SONAR_PROJECT_KEY`) → generate a user token → add it as GitHub Actions secret `SONAR_TOKEN` and in `.env` as `SONAR_TOKEN=...`. Trigger CI (`git commit --allow-empty -m "ci: trigger scan" && git push` or re-run the workflow) and confirm the scan + **Quality Gate Passed** on `main`. Run `npm run preflight`: it should now fail only on the missing 6-hour run.
+3. **Live smoke test with the real gate:** `npm run demo:reset && npm run cycle` — expect `merged` (with commit) or `blocked_by_quality_gate` explaining why; inspect `runs/.../gate.json`, `verify.json`, `tirion.json`, `outcome.json`. Then `npm run demo:crash -- --live` (expect `merged`, proof PASS).
+4. **Six-hour overnight run:** schedule a 6-hour window when the machine stays awake and online, run `npm run nightshift:6h`. It resumes if interrupted (rerun the same command). Keep the terminal/log for the demo, then commit the produced `runs/<date>/shift-*/` folder. `npm run preflight` should now be **READY**. Optional: set `MORNING_REPORT_WEBHOOK_URL` (Slack/Discord incoming webhook) before the run so the report posts itself for the bonus.
+5. **Record the demo video** following [DEMO.md](DEMO.md), ≤ 3:00. Show Tirion building (the three feature sessions/docs + `git log` + a quick `tirion --prompt` run), SonarQube gate passing, agents at work, the 6h log, the HTML morning report dashboard, and the live pull-the-plug test.
+6. **Bonus social post:** share screenshots/clips on both X and LinkedIn, say it is for the Night Shift hackathon, tag @SonarSource/@FutureAGI_/@WeMakeDevs on X and Sonar/Future AGI/WeMakeDevs on LinkedIn. Keep the post links for the submission form.
+7. **Submit + feedback form:** submit the repo, SonarQube project link, demo video, feedback form, and post links on the WeMakeDevs project page **before Dec 23, 11:59 PM IST**; fill the feedback form on Tirion and Omega (what worked, what broke, what's missing).
+8. **If time remains:** use Tirion on any open SonarQube issues, optionally demo `NIGHTSHIFT_OPEN_PR=1` PR mode against a dedicated target clone, and keep `npm run preflight` green.
