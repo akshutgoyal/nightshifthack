@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "exitCode": 0,
+  "signal": null,
+  "timedOut": false,
+  "error": null,
+  "durationMs": 10339,
+  "summary": "Fixed `formatDateLabel` in `src/date-label.js` to use UTC date getters (`getUTCFullYear`, `getUTCMonth`, `getUTCDate`) so UTC instants always format as their UTC calendar date regardless of local timezone. Fixed the order-dependent cache test by clearing `profileCache` in a `finally` block after the \"stores a user profile\" test mutates it, so \"cache: starts empty\" genuinely verifies the default empty state without leaking shared module state between tests. Verified with `npm test` and across seeds 1, 2, 3, 17, 42 under UTC, Pacific/Kiritimati, and America/Los_Angeles — all passed.",
+  "stderrPreview": "tirion: session sess_6def97afcdd71582",
+  "finishedAt": "2026-12-20T17:58:51.473Z"
+}
