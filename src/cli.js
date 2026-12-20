@@ -26,13 +26,16 @@ Commands:
   demo-reset         Delete and recreate .nightshift/target from fixtures/demo-repo
 
 Common options:
-  --runs-dir <dir>        Where run logs live (default: runs/)
-  --target-dir <dir>      Target repo the agents watch (default: .nightshift/target)
   --probe-rounds <n>      Probe rounds per cycle (default: 3)
   --keyless               Force the scripted model (dry runs and tests)
 
+Paths are configured through environment variables (see .env.example):
+  NIGHTSHIFT_RUNS_DIR     Where run logs live (default: runs/)
+  NIGHTSHIFT_TARGET_DIR   Target repo the agents watch (default: .nightshift/target)
+  NIGHTSHIFT_RUN_DIR      Specific cycle/shift run directory for cycle, resume or report
+  (CLI path flags are intentionally not accepted; paths are confined to safe directories.)
+
 cycle options:
-  --run-dir <dir>         Use a specific cycle run directory
   --fresh                 Force a new cycle even if an interrupted cycle exists
   --demo-hang <step>      Demo only: hang at "tirion_fix" so the pull-the-plug test can kill it
 
@@ -42,13 +45,10 @@ shift options:
   --new                   Abandon any active shift and start a new one
 
 report options:
-  --run-dir <dir>         Run directory (shift dir or standalone cycle dir)
   --post                  Post the report to MORNING_REPORT_WEBHOOK_URL if configured
 `;
 
 const COMMON_OPTIONS = {
-  "runs-dir": { type: "string" },
-  "target-dir": { type: "string" },
   "probe-rounds": { type: "string" },
   keyless: { type: "boolean" }
 };
@@ -70,17 +70,20 @@ function parseOptions(args, options) {
 }
 
 function buildConfig(values) {
-  const targetDir = values["target-dir"] === undefined
-    ? undefined
-    : safePathWithin(PROJECT_ROOT, values["target-dir"], "--target-dir");
-  const runsDir = values["runs-dir"] === undefined
-    ? undefined
-    : safePathWithin(PROJECT_ROOT, values["runs-dir"], "--runs-dir");
   return overrideConfig(loadConfig(process.env), {
-    probeRounds: values["probe-rounds"],
-    targetDir,
-    runsDir
+    probeRounds: values["probe-rounds"]
   });
+}
+
+function requestedRunDir(cfg) {
+  const value = process.env.NIGHTSHIFT_RUN_DIR?.trim();
+  if (!value) return undefined;
+  return safePathWithin(cfg.runsDir, resolve(PROJECT_ROOT, value), "NIGHTSHIFT_RUN_DIR");
+}
+
+function logDirForCycleRunDir(runDir) {
+  const parent = dirname(runDir);
+  return basename(parent) === "cycles" ? dirname(parent) : runDir;
 }
 
 function newCycleRunDir(runsDir, now = new Date()) {
@@ -128,7 +131,7 @@ async function startFreshCycle({ cfg, runDir, cycleId, demoHang, keyless }) {
 
 async function resumeCycleAt({ cfg, runDir, state, keyless, autoResumed = false }) {
   const safeRunDir = safePathWithin(cfg.runsDir, runDir, "cycle run directory");
-  const logDir = safePathWithin(cfg.runsDir, state.logDir ?? safeRunDir, "cycle log directory");
+  const logDir = safePathWithin(cfg.runsDir, logDirForCycleRunDir(safeRunDir), "cycle log directory");
   const logger = createLogger(logDir, { baseDir: cfg.runsDir });
   if (autoResumed) {
     logger.log("CLI", `found interrupted cycle ${state.cycleId} in runs/ - resuming from its checkpoint (use --fresh for a new cycle)`);
@@ -140,7 +143,6 @@ async function resumeCycleAt({ cfg, runDir, state, keyless, autoResumed = false 
 async function cmdCycle(args) {
   const values = parseOptions(args, {
     ...COMMON_OPTIONS,
-    "run-dir": { type: "string" },
     fresh: { type: "boolean" },
     "demo-hang": { type: "string" }
   });
@@ -149,13 +151,11 @@ async function cmdCycle(args) {
   ensureDir(cfg.runsDir);
   const demoHang = values["demo-hang"] ?? null;
 
-  let runDir = values["run-dir"]
-    ? safePathWithin(cfg.runsDir, resolve(PROJECT_ROOT, values["run-dir"]), "--run-dir")
-    : undefined;
+  let runDir = requestedRunDir(cfg);
   if (values.fresh) {
     runDir = runDir ?? newCycleRunDir(cfg.runsDir);
     if (existsSync(join(runDir, "state.json"))) {
-      throw new Error(`--fresh was given but ${runDir} already has a cycle state; pick a new --run-dir.`);
+      throw new Error(`--fresh was given but ${runDir} already has a cycle state; pick a new NIGHTSHIFT_RUN_DIR.`);
     }
     await startFreshCycle({ cfg, runDir, cycleId: basename(runDir), demoHang, keyless });
     return;
@@ -186,16 +186,15 @@ async function cmdCycle(args) {
 }
 
 async function cmdResume(args) {
-  const values = parseOptions(args, { ...COMMON_OPTIONS, "run-dir": { type: "string" } });
+  const values = parseOptions(args, COMMON_OPTIONS);
   const cfg = buildConfig(values);
   const keyless = Boolean(values.keyless) || cfg.keyless;
 
   let dir;
-  let state;
-  if (values["run-dir"]) {
-    dir = safePathWithin(cfg.runsDir, resolve(PROJECT_ROOT, values["run-dir"]), "--run-dir");
-    state = readJsonIfExists(join(dir, "state.json"));
-    if (!state) throw new Error(`No cycle state found in ${dir}`);
+  const envRunDir = requestedRunDir(cfg);
+  if (envRunDir) {
+    dir = envRunDir;
+    if (!readJsonIfExists(join(dir, "state.json"))) throw new Error(`No cycle state found in ${dir}`);
   } else {
     const found = findResumableCycle(cfg.runsDir);
     if (!found) {
@@ -203,10 +202,9 @@ async function cmdResume(args) {
       return;
     }
     dir = safePathWithin(cfg.runsDir, found.dir, "resumable cycle directory");
-    state = found.state;
   }
 
-  const logDir = safePathWithin(cfg.runsDir, state.logDir ?? dir, "cycle log directory");
+  const logDir = safePathWithin(cfg.runsDir, logDirForCycleRunDir(dir), "cycle log directory");
   const logger = createLogger(logDir, { baseDir: cfg.runsDir });
   const result = await resumeCycle({ cfg, logger, runDir: dir, keyless });
   printCycleResult(result, dir);
@@ -251,24 +249,14 @@ function latestLogDir(runsDir) {
 }
 
 async function cmdReport(args) {
-  const values = parseOptions(args, { ...COMMON_OPTIONS, "run-dir": { type: "string" }, post: { type: "boolean" } });
+  const values = parseOptions(args, { ...COMMON_OPTIONS, post: { type: "boolean" } });
   const cfg = buildConfig(values);
-  let logDir;
-  if (values["run-dir"]) {
-    logDir = safePathWithin(cfg.runsDir, resolve(PROJECT_ROOT, values["run-dir"]), "--run-dir");
-  } else {
-    const active = readJsonIfExists(join(cfg.runsDir, ".active-shift.json"));
-    const candidate = active?.lastShiftDir ?? active?.shiftDir;
-    if (candidate) {
-      const safeCandidate = safePathWithin(cfg.runsDir, candidate, "last shift directory");
-      if (existsSync(join(safeCandidate, "events.jsonl"))) logDir = safeCandidate;
-    }
-  }
+  let logDir = requestedRunDir(cfg);
   if (!logDir || !existsSync(join(logDir, "events.jsonl"))) {
     const latest = latestLogDir(cfg.runsDir);
     if (latest) logDir = safePathWithin(cfg.runsDir, latest, "latest run directory");
   }
-  if (!logDir) throw new Error("No run logs found under runs/. Pass --run-dir <dir>.");
+  if (!logDir) throw new Error("No run logs found under runs/. Set NIGHTSHIFT_RUN_DIR or run a cycle first.");
 
   const report = await generateMorningReport({ logDir, cfg, post: Boolean(values.post) });
   process.stdout.write(`${report.markdown}\n`);

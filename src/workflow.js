@@ -215,16 +215,8 @@ export async function resumeCycle({ cfg, logger, runDir, keyless = false }) {
     return { status: "completed", alreadyCompleted: true, outcome: state.outcome };
   }
 
-  // Never trust a persisted target path: always use the configured target directory.
+  // Never trust persisted target/log paths: always use the configured target and caller logger.
   const resumeCfg = { ...cfg };
-  let safeLogDir = logger.logDir;
-  if (state.logDir) {
-    try {
-      safeLogDir = safePathWithin(cfg.runsDir, state.logDir, "cycle log directory");
-    } catch {
-      safeLogDir = logger.logDir;
-    }
-  }
   ensureTargetRepo(resumeCfg, logger);
 
   const savedCheckpoint = readJsonIfExists(join(resolvedRunDir, "checkpoint.json"));
@@ -240,7 +232,7 @@ export async function resumeCycle({ cfg, logger, runDir, keyless = false }) {
     return { status: "completed", outcome, alreadyCompleted: true };
   }
 
-  const runningState = { ...state, status: "running", resumedAt: logger.nowIso(), logDir: safeLogDir };
+  const runningState = { ...state, status: "running", resumedAt: logger.nowIso(), logDir: logger.logDir };
   writeJsonAtomic(statePath, runningState);
   logger.event("cycle.resume.requested", { cycleId: state.cycleId, previousStatus: state.status });
   return executeCycle({
@@ -288,11 +280,25 @@ export function findResumableCycle(runsDir) {
   );
 }
 
-/** Find the active shift marker, if it points at a shift that is still running. */
+function listShiftStateDirs(runsDir) {
+  if (!existsSync(runsDir)) return [];
+  const dirs = [];
+  for (const relative of readdirSync(runsDir, { recursive: true })) {
+    if (typeof relative === "string" && relative.endsWith("shift.json")) {
+      dirs.push(resolve(runsDir, dirname(relative)));
+    }
+  }
+  return dirs;
+}
+
+/** Find the active shift by scanning runsDir (never trust a path stored in the marker JSON). */
 export function findActiveShift(runsDir) {
-  const active = readJsonIfExists(join(runsDir, ".active-shift.json"));
-  if (!active?.shiftDir) return undefined;
-  const state = readJsonIfExists(join(active.shiftDir, "shift.json"));
-  if (!state || (state.status !== "running" && state.status !== "paused")) return undefined;
-  return { shiftDir: active.shiftDir, state };
+  if (!existsSync(join(runsDir, ".active-shift.json"))) return undefined;
+  for (const shiftDir of listShiftStateDirs(runsDir)) {
+    const state = readJsonIfExists(join(shiftDir, "shift.json"));
+    if (state && (state.status === "running" || state.status === "paused")) {
+      return { shiftDir, state };
+    }
+  }
+  return undefined;
 }

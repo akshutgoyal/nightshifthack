@@ -87,7 +87,7 @@ npm run demo:crash            # dry run: keyless model + stub, gate blocked with
 npm run demo:crash -- --live  # real recording: real model, real Tirion, real SonarQube gate
 ```
 
-The script starts a cycle, hangs at `tirion_fix` after `probe_1..3` and `scout` have checkpointed, sends `SIGKILL`, prints the saved checkpoint (`next [fixer]`, step 6 of 8), then runs `node src/cli.js resume --run-dir <dir>`. Afterwards it reads `events.jsonl` and asserts probe rounds were logged exactly `N` times and Scout ran once — proving completed work was not repeated. You can also do it manually: kill a running `npm run cycle` / `npm run nightshift:6h` process, then run the same command again — an unfinished cycle or active shift is detected and resumed from its checkpoint.
+The script starts a cycle, hangs at `tirion_fix` after `probe_1..3` and `scout` have checkpointed, sends `SIGKILL`, prints the saved checkpoint (`next [fixer]`, step 6 of 8), then restarts with `resume` (`NIGHTSHIFT_RUN_DIR` is set by the script). Afterwards it reads `events.jsonl` and asserts probe rounds were logged exactly `N` times and Scout ran once — proving completed work was not repeated. You can also do it manually: kill a running `npm run cycle` / `npm run nightshift:6h` process, then run the same command again — an unfinished cycle or active shift is detected and resumed from its checkpoint.
 
 ## The 6-hour shift and morning report
 
@@ -137,6 +137,7 @@ Set `NIGHTSHIFT_OPEN_PR=1` (with `NIGHTSHIFT_TARGET_DIR` pointing at a dedicated
 | `TIRION_TIMEOUT_SECONDS` | `900` | `--timeout` passed to Tirion |
 | `NIGHTSHIFT_TARGET_DIR` | `<repo>/.nightshift/target` | Target repo the agents watch (use a dedicated clone for PR mode) |
 | `NIGHTSHIFT_RUNS_DIR` | `<repo>/runs` | Where logs/reports are written |
+| `NIGHTSHIFT_RUN_DIR` | unset | Specific cycle/shift run directory for `cycle`, `resume` or `report` (must be inside `NIGHTSHIFT_RUNS_DIR`) |
 | `NIGHTSHIFT_PROBE_ROUNDS` | `3` | Probe rounds per cycle (2–8) |
 | `NIGHTSHIFT_MAX_FIX_ATTEMPTS` | `2` | Tirion attempts allowed per cycle |
 | `NIGHTSHIFT_HOURS` | `6` | Default shift length |
@@ -149,7 +150,7 @@ Set `NIGHTSHIFT_OPEN_PR=1` (with `NIGHTSHIFT_TARGET_DIR` pointing at a dedicated
 | `MORNING_REPORT_WEBHOOK_URL` | unset | Optional Slack/Discord webhook |
 | `NIGHTSHIFT_KEYLESS` | `0` | `1` forces the scripted model |
 
-CLI flags override the matching config per command (`--runs-dir`, `--target-dir`, `--probe-rounds`, `--hours`, `--interval-minutes`, `--new`, `--run-dir`, `--fresh`, `--keyless`, `--post`). See `node src/cli.js help`.
+CLI flags override the matching config per command (`--probe-rounds`, `--hours`, `--interval-minutes`, `--new`, `--fresh`, `--keyless`, `--post`). Paths are configured only through environment variables (`NIGHTSHIFT_RUNS_DIR`, `NIGHTSHIFT_TARGET_DIR`, `NIGHTSHIFT_RUN_DIR`) and are confined to safe directories. See `node src/cli.js help`.
 
 ## How Tirion and SonarQube work together
 

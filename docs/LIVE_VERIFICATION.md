@@ -52,7 +52,7 @@ Observed:
 
 - The cycle ran probes + live Scout, then entered the Fixer step and hung at `tirion_fix`.
 - Driver sent **SIGKILL**; saved checkpoint showed `superstep 4, completed [input, probe_1, probe_2, probe_3, scout], next [fixer]` (step 6 of 8).
-- Restart with `node src/cli.js resume --run-dir ...` resumed at the checkpoint; **probe rounds logged: 3** (not 6), **Scout triage calls: 1** (not 2), `workflow.resumed events: 1`; real Tirion fixed the repo and the cycle merged (`3a10e0002cc8...`) after the gate check.
+- Restart with `NIGHTSHIFT_RUN_DIR=<runDir> node src/cli.js resume` resumed at the checkpoint; **probe rounds logged: 3** (not 6), **Scout triage calls: 1** (not 2), `workflow.resumed events: 1`; real Tirion fixed the repo and the cycle merged (`3a10e0002cc8...`) after the gate check.
 - Driver verdict: `PASS: the cycle resumed from its last saved step without repeating completed work`.
 
 ## 3. Features built by real Tirion sessions

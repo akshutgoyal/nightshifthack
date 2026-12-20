@@ -46,6 +46,7 @@ const stamp = now.toISOString().slice(11, 19).replaceAll(":", "");
 const runDir = join(cfg.runsDir, datePart, `demo-crash-${stamp}`);
 if (existsSync(runDir)) rmSync(runDir, { recursive: true, force: true });
 ensureDir(runDir);
+childEnv.NIGHTSHIFT_RUN_DIR = runDir;
 const logger = createLogger(runDir);
 
 logger.log("DEMO", dryRun
@@ -90,8 +91,8 @@ function fail(message) {
 
 try {
   logger.log("DEMO", "PHASE 1: start a cycle and let it run into the middle of the Fixer job");
-  logger.log("DEMO", `command: node src/cli.js cycle --run-dir ${runDir} --fresh --demo-hang tirion_fix`);
-  const child = spawnCli(["cycle", "--run-dir", runDir, "--fresh", "--demo-hang", "tirion_fix"]);
+  logger.log("DEMO", `command: NIGHTSHIFT_RUN_DIR=${runDir} node src/cli.js cycle --fresh --demo-hang tirion_fix`);
+  const child = spawnCli(["cycle", "--fresh", "--demo-hang", "tirion_fix"]);
 
   const markerPath = join(runDir, "hang.marker");
   await waitForFile(markerPath, child);
@@ -115,8 +116,8 @@ try {
   logger.log("PROOF", `the process stopped mid-job: next work is '${next[0]}' (step ${nextStep} of ${totalSteps})`);
 
   logger.log("DEMO", "PHASE 2: start it again and let it pick up from the saved checkpoint");
-  logger.log("DEMO", `command: node src/cli.js resume --run-dir ${runDir}`);
-  const resumeChild = spawnCli(["resume", "--run-dir", runDir]);
+  logger.log("DEMO", `command: NIGHTSHIFT_RUN_DIR=${runDir} node src/cli.js resume`);
+  const resumeChild = spawnCli(["resume"]);
   const resumed = await waitForExit(resumeChild);
 
   const events = readJsonLines(join(runDir, "events.jsonl"));
