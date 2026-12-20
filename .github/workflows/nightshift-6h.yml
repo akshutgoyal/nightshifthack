@@ -1,0 +1,142 @@
+name: Night Shift 6-hour run
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  OMEGA_LIVE_MODEL: openrouter:deepseek/deepseek-v4.1-flash-1214
+  OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+  SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+  SONAR_PROJECT_KEY: akshutgoyal_nightshifthack
+  SONAR_HOST_URL: https://sonarcloud.io
+  NIGHTSHIFT_HOURS: "6"
+  NIGHTSHIFT_INTERVAL_MINUTES: "15"
+  TIRION_BIN: tirion
+
+jobs:
+  first-half:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install Tirion CLI
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh | sh -s -- --no-app --no-shell-update
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/tirion" --version
+
+      - name: Configure Tirion provider (env credentials)
+        run: |
+          mkdir -p "$HOME/.tirion/config"
+          cat <<'TOML' | sed 's/^ *//' > "$HOME/.tirion/config/user-settings.toml"
+          schema_version = 1
+          [update]
+          channel = "release"
+          [provider_profiles.openrouter]
+          authentication = { primary = { source = "environment", name = "OPENROUTER_API_KEY" } }
+          [model_profiles.nightshift_build]
+          provider_profile = "openrouter"
+          base_model = "deepseek/deepseek-v4.1-flash-1214"
+          [model_profiles.nightshift_utility]
+          provider_profile = "openrouter"
+          base_model = "deepseek/deepseek-v4.1-flash-1214"
+          [roles]
+          build = "nightshift_build"
+          plan = "nightshift_build"
+          ask = "nightshift_build"
+          orchestrate = "nightshift_build"
+          freehand = "nightshift_build"
+          utility = "nightshift_utility"
+          TOML
+          tirion config validate
+
+      - name: Run night shift (first ~3 hours)
+        run: |
+          set +e
+          timeout --signal=TERM 10800 node src/cli.js shift --hours 6 --interval-minutes 15 --new
+          code=$?
+          echo "first-half exit code: $code (124 = expected 3-hour timeout)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add runs
+          git commit -m "chore: night shift run log (part 1)" || true
+          git pull --rebase origin main || true
+          git push origin HEAD:main
+
+  second-half:
+    needs: first-half
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install Tirion CLI
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh | sh -s -- --no-app --no-shell-update
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/tirion" --version
+
+      - name: Configure Tirion provider (env credentials)
+        run: |
+          mkdir -p "$HOME/.tirion/config"
+          cat <<'TOML' | sed 's/^ *//' > "$HOME/.tirion/config/user-settings.toml"
+          schema_version = 1
+          [update]
+          channel = "release"
+          [provider_profiles.openrouter]
+          authentication = { primary = { source = "environment", name = "OPENROUTER_API_KEY" } }
+          [model_profiles.nightshift_build]
+          provider_profile = "openrouter"
+          base_model = "deepseek/deepseek-v4.1-flash-1214"
+          [model_profiles.nightshift_utility]
+          provider_profile = "openrouter"
+          base_model = "deepseek/deepseek-v4.1-flash-1214"
+          [roles]
+          build = "nightshift_build"
+          plan = "nightshift_build"
+          ask = "nightshift_build"
+          orchestrate = "nightshift_build"
+          freehand = "nightshift_build"
+          utility = "nightshift_utility"
+          TOML
+          tirion config validate
+
+      - name: Resume night shift (remaining ~3 hours) and publish run log
+        run: |
+          # Recreate the local active-shift marker (gitignored); the shift scans runs/ for the running shift.
+          touch runs/.active-shift.json
+          node src/cli.js shift --hours 6 --interval-minutes 15
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add runs
+          git commit -m "chore: add 6-hour night shift run log" || true
+          git pull --rebase origin main || true
+          git push origin HEAD:main
