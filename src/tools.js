@@ -18,8 +18,8 @@ const EMPTY_INPUT_SCHEMA = {
 const ARRAY_OF_STRINGS = { type: "array", items: { type: "string" } };
 
 function sameSet(left, right) {
-  const sortedLeft = [...left].sort();
-  const sortedRight = [...right].sort();
+  const sortedLeft = [...left].sort((a, b) => a.localeCompare(b));
+  const sortedRight = [...right].sort((a, b) => a.localeCompare(b));
   return sortedLeft.length === sortedRight.length && sortedLeft.every((item, index) => item === sortedRight[index]);
 }
 

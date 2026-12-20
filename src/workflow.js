@@ -14,6 +14,7 @@ import {
 import { createAgents } from "./agents.js";
 import { ensureTargetRepo, fixBranchName, resetTargetForFreshCycle } from "./git-target.js";
 import { createModel, SCRIPTED_MODEL_ID } from "./model.js";
+import { safePathWithin } from "./safe-path.js";
 import { ensureDir, readJsonIfExists, writeJsonAtomic } from "./storage.js";
 import { createCycleTools } from "./tools.js";
 
@@ -176,7 +177,7 @@ async function executeCycle({ cfg, logger, runDir, cycleId, state, statePath, sa
 
 /** Run a brand new cycle: reset the target repo to main, then run the workflow with checkpoints. */
 export async function runCycle({ cfg, logger, runDir, cycleId, cycleIndex = 0, demoHang = null, keyless = false }) {
-  const resolvedRunDir = resolve(runDir);
+  const resolvedRunDir = safePathWithin(cfg.runsDir, runDir, "run directory");
   ensureDir(resolvedRunDir);
   resetTargetForFreshCycle(cfg, logger);
 
@@ -204,7 +205,7 @@ export async function runCycle({ cfg, logger, runDir, cycleId, cycleIndex = 0, d
 
 /** Resume an interrupted cycle from its saved checkpoint. Completed steps are not re-run. */
 export async function resumeCycle({ cfg, logger, runDir, keyless = false }) {
-  const resolvedRunDir = resolve(runDir);
+  const resolvedRunDir = safePathWithin(cfg.runsDir, runDir, "run directory");
   const statePath = join(resolvedRunDir, "state.json");
   const state = readJsonIfExists(statePath);
   if (!state) throw new Error(`No cycle state found at ${statePath}`);
@@ -214,7 +215,16 @@ export async function resumeCycle({ cfg, logger, runDir, keyless = false }) {
     return { status: "completed", alreadyCompleted: true, outcome: state.outcome };
   }
 
-  const resumeCfg = { ...cfg, targetDir: state.targetDir ?? cfg.targetDir };
+  // Never trust a persisted target path: always use the configured target directory.
+  const resumeCfg = { ...cfg };
+  let safeLogDir = logger.logDir;
+  if (state.logDir) {
+    try {
+      safeLogDir = safePathWithin(cfg.runsDir, state.logDir, "cycle log directory");
+    } catch {
+      safeLogDir = logger.logDir;
+    }
+  }
   ensureTargetRepo(resumeCfg, logger);
 
   const savedCheckpoint = readJsonIfExists(join(resolvedRunDir, "checkpoint.json"));
@@ -230,7 +240,7 @@ export async function resumeCycle({ cfg, logger, runDir, keyless = false }) {
     return { status: "completed", outcome, alreadyCompleted: true };
   }
 
-  const runningState = { ...state, status: "running", resumedAt: logger.nowIso(), logDir: state.logDir ?? logger.logDir };
+  const runningState = { ...state, status: "running", resumedAt: logger.nowIso(), logDir: safeLogDir };
   writeJsonAtomic(statePath, runningState);
   logger.event("cycle.resume.requested", { cycleId: state.cycleId, previousStatus: state.status });
   return executeCycle({

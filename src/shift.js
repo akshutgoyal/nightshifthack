@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createLogger } from "./logger.js";
 import { generateMorningReport } from "./morning-report.js";
+import { safePathWithin } from "./safe-path.js";
 import { ensureDir, writeJsonAtomic } from "./storage.js";
 import { findActiveShift, findUnfinishedCycle, listCycleStates, resumeCycle, runCycle } from "./workflow.js";
 
@@ -37,7 +38,8 @@ function updateShiftState(shiftDir, shiftState, cyclesDir, clock) {
 function markPreviousShiftAbandoned(runsDir) {
   const previous = findActiveShift(runsDir);
   if (!previous) return;
-  writeJsonAtomic(join(previous.shiftDir, "shift.json"), { ...previous.state, status: "abandoned" });
+  const previousDir = safePathWithin(runsDir, previous.shiftDir, "active shift directory");
+  writeJsonAtomic(join(previousDir, "shift.json"), { ...previous.state, status: "abandoned" });
 }
 
 function findFreeShiftDir(runsDir, datePart, stampPart) {
@@ -54,13 +56,16 @@ function resolveShift({ cfg, runsDir, hours, intervalMinutes, newShift, clock, a
   if (newShift) markPreviousShiftAbandoned(runsDir);
   if (!newShift) {
     const active = findActiveShift(runsDir);
-    if (active) return { shiftDir: active.shiftDir, shiftState: active.state, resumedShift: true };
+    if (active) {
+      const activeDir = safePathWithin(runsDir, active.shiftDir, "active shift directory");
+      return { shiftDir: activeDir, shiftState: active.state, resumedShift: true };
+    }
   }
 
   const now = clock.now();
   const datePart = now.toISOString().slice(0, 10);
   const stampPart = stamp(now);
-  const shiftDir = findFreeShiftDir(runsDir, datePart, stampPart);
+  const shiftDir = safePathWithin(runsDir, findFreeShiftDir(runsDir, datePart, stampPart), "shift directory");
   ensureDir(shiftDir);
   const shiftState = {
     shiftId: `shift-${datePart}-${stampPart}`,
@@ -157,7 +162,7 @@ export async function runShift({
   ensureDir(runsDir);
   const activeFile = join(runsDir, ".active-shift.json");
   const { shiftDir, shiftState, resumedShift } = resolveShift({ cfg, runsDir, hours, intervalMinutes, newShift, clock, activeFile });
-  const logger = createLogger(shiftDir, { echo, now: clock.now });
+  const logger = createLogger(shiftDir, { echo, now: clock.now, baseDir: runsDir });
   logShiftStart({ cfg, logger, shiftDir, shiftState, resumedShift, keyless });
 
   const cyclesDir = join(shiftDir, "cycles");

@@ -1,15 +1,17 @@
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
+import { safePathWithin } from "./safe-path.js";
 import { ensureDir } from "./storage.js";
 
 /**
  * Timestamped, human-readable nightshift.log plus a machine-readable events.jsonl.
  * Every log line starts with an ISO-8601 timestamp so the 6-hour run log is self-contained.
  */
-export function createLogger(logDir, { echo = true, stream = process.stdout, now = () => new Date() } = {}) {
-  ensureDir(logDir);
-  const logFile = join(logDir, "nightshift.log");
-  const eventsFile = join(logDir, "events.jsonl");
+export function createLogger(logDir, { echo = true, stream = process.stdout, now = () => new Date(), baseDir = logDir } = {}) {
+  const safeLogDir = safePathWithin(baseDir, logDir, "log directory");
+  ensureDir(safeLogDir);
+  const logFile = join(safeLogDir, "nightshift.log");
+  const eventsFile = join(safeLogDir, "events.jsonl");
 
   const nowDate = () => {
     const value = now();
@@ -29,5 +31,5 @@ export function createLogger(logDir, { echo = true, stream = process.stdout, now
     appendFileSync(eventsFile, `${JSON.stringify(record)}\n`);
   }
 
-  return { logDir, logFile, eventsFile, nowDate, nowIso, log, event };
+  return { logDir: safeLogDir, logFile, eventsFile, nowDate, nowIso, log, event };
 }

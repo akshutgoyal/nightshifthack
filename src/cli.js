@@ -7,6 +7,7 @@ import { ensureTargetRepo } from "./git-target.js";
 import { createLogger } from "./logger.js";
 import { generateMorningReport } from "./morning-report.js";
 import { formatPreflight, runPreflight } from "./preflight.js";
+import { safePathWithin } from "./safe-path.js";
 import { ensureDir, readJsonIfExists } from "./storage.js";
 import { runShift } from "./shift.js";
 import { findActiveShift, findResumableCycle, findUnfinishedCycle, resumeCycle, runCycle } from "./workflow.js";
@@ -69,10 +70,16 @@ function parseOptions(args, options) {
 }
 
 function buildConfig(values) {
+  const targetDir = values["target-dir"] === undefined
+    ? undefined
+    : safePathWithin(PROJECT_ROOT, values["target-dir"], "--target-dir");
+  const runsDir = values["runs-dir"] === undefined
+    ? undefined
+    : safePathWithin(PROJECT_ROOT, values["runs-dir"], "--runs-dir");
   return overrideConfig(loadConfig(process.env), {
     probeRounds: values["probe-rounds"],
-    targetDir: values["target-dir"],
-    runsDir: values["runs-dir"]
+    targetDir,
+    runsDir
   });
 }
 
@@ -113,18 +120,21 @@ function finishCycleCommand(result, runDir) {
 }
 
 async function startFreshCycle({ cfg, runDir, cycleId, demoHang, keyless }) {
-  const logger = createLogger(runDir);
-  const result = await runCycle({ cfg, logger, runDir, cycleId, demoHang, keyless });
-  finishCycleCommand(result, runDir);
+  const safeRunDir = safePathWithin(cfg.runsDir, runDir, "cycle run directory");
+  const logger = createLogger(safeRunDir, { baseDir: cfg.runsDir });
+  const result = await runCycle({ cfg, logger, runDir: safeRunDir, cycleId, demoHang, keyless });
+  finishCycleCommand(result, safeRunDir);
 }
 
 async function resumeCycleAt({ cfg, runDir, state, keyless, autoResumed = false }) {
-  const logger = createLogger(state.logDir ?? runDir);
+  const safeRunDir = safePathWithin(cfg.runsDir, runDir, "cycle run directory");
+  const logDir = safePathWithin(cfg.runsDir, state.logDir ?? safeRunDir, "cycle log directory");
+  const logger = createLogger(logDir, { baseDir: cfg.runsDir });
   if (autoResumed) {
     logger.log("CLI", `found interrupted cycle ${state.cycleId} in runs/ - resuming from its checkpoint (use --fresh for a new cycle)`);
   }
-  const result = await resumeCycle({ cfg, logger, runDir, keyless });
-  finishCycleCommand(result, runDir);
+  const result = await resumeCycle({ cfg, logger, runDir: safeRunDir, keyless });
+  finishCycleCommand(result, safeRunDir);
 }
 
 async function cmdCycle(args) {
@@ -139,7 +149,9 @@ async function cmdCycle(args) {
   ensureDir(cfg.runsDir);
   const demoHang = values["demo-hang"] ?? null;
 
-  let runDir = values["run-dir"] ? resolve(PROJECT_ROOT, values["run-dir"]) : undefined;
+  let runDir = values["run-dir"]
+    ? safePathWithin(cfg.runsDir, resolve(PROJECT_ROOT, values["run-dir"]), "--run-dir")
+    : undefined;
   if (values.fresh) {
     runDir = runDir ?? newCycleRunDir(cfg.runsDir);
     if (existsSync(join(runDir, "state.json"))) {
@@ -181,7 +193,7 @@ async function cmdResume(args) {
   let dir;
   let state;
   if (values["run-dir"]) {
-    dir = resolve(PROJECT_ROOT, values["run-dir"]);
+    dir = safePathWithin(cfg.runsDir, resolve(PROJECT_ROOT, values["run-dir"]), "--run-dir");
     state = readJsonIfExists(join(dir, "state.json"));
     if (!state) throw new Error(`No cycle state found in ${dir}`);
   } else {
@@ -190,11 +202,12 @@ async function cmdResume(args) {
       process.stdout.write("No resumable cycle found under runs/.\n");
       return;
     }
-    dir = found.dir;
+    dir = safePathWithin(cfg.runsDir, found.dir, "resumable cycle directory");
     state = found.state;
   }
 
-  const logger = createLogger(state.logDir ?? dir);
+  const logDir = safePathWithin(cfg.runsDir, state.logDir ?? dir, "cycle log directory");
+  const logger = createLogger(logDir, { baseDir: cfg.runsDir });
   const result = await resumeCycle({ cfg, logger, runDir: dir, keyless });
   printCycleResult(result, dir);
   process.exitCode = result.status === "completed" ? 0 : 1;
@@ -242,13 +255,19 @@ async function cmdReport(args) {
   const cfg = buildConfig(values);
   let logDir;
   if (values["run-dir"]) {
-    logDir = resolve(PROJECT_ROOT, values["run-dir"]);
+    logDir = safePathWithin(cfg.runsDir, resolve(PROJECT_ROOT, values["run-dir"]), "--run-dir");
   } else {
     const active = readJsonIfExists(join(cfg.runsDir, ".active-shift.json"));
     const candidate = active?.lastShiftDir ?? active?.shiftDir;
-    if (candidate && existsSync(join(candidate, "events.jsonl"))) logDir = candidate;
+    if (candidate) {
+      const safeCandidate = safePathWithin(cfg.runsDir, candidate, "last shift directory");
+      if (existsSync(join(safeCandidate, "events.jsonl"))) logDir = safeCandidate;
+    }
   }
-  if (!logDir || !existsSync(join(logDir, "events.jsonl"))) logDir = latestLogDir(cfg.runsDir);
+  if (!logDir || !existsSync(join(logDir, "events.jsonl"))) {
+    const latest = latestLogDir(cfg.runsDir);
+    if (latest) logDir = safePathWithin(cfg.runsDir, latest, "latest run directory");
+  }
   if (!logDir) throw new Error("No run logs found under runs/. Pass --run-dir <dir>.");
 
   const report = await generateMorningReport({ logDir, cfg, post: Boolean(values.post) });
@@ -306,13 +325,15 @@ async function cmdPreflight(args) {
 function cmdDemoReset(args) {
   const values = parseOptions(args, COMMON_OPTIONS);
   const cfg = buildConfig(values);
-  if (existsSync(cfg.targetDir)) rmSync(cfg.targetDir, { recursive: true, force: true });
+  // demo-reset deletes the target directory, so only ever allow it inside the project root.
+  const safeTarget = safePathWithin(PROJECT_ROOT, cfg.targetDir, "target directory");
+  if (existsSync(safeTarget)) rmSync(safeTarget, { recursive: true, force: true });
   const logger = {
     log: (step, message) => process.stdout.write(`[${step}] ${message}\n`),
     event: () => {}
   };
-  ensureTargetRepo(cfg, logger);
-  process.stdout.write(`Demo target reset from fixtures/demo-repo: ${cfg.targetDir}\n`);
+  ensureTargetRepo({ ...cfg, targetDir: safeTarget }, logger);
+  process.stdout.write(`Demo target reset from fixtures/demo-repo: ${safeTarget}\n`);
 }
 
 async function main(argv) {

@@ -30,7 +30,7 @@ test("runTestSuite runs the fixture deterministically per seed and timezone", as
   assert.equal(flaky.passed, 3);
   assert.equal(flaky.failed, 2);
   const failedNames = flaky.tests.filter((item) => !item.passed).map((item) => item.name);
-  assert.deepEqual(failedNames.sort(), ["cache: starts empty", "date: labels a UTC instant with its UTC calendar date"]);
+  assert.deepEqual(failedNames.sort((a, b) => a.localeCompare(b)), ["cache: starts empty", "date: labels a UTC instant with its UTC calendar date"]);
 });
 
 test("runTestSuite reports spawn failures, bad output and timeouts", async () => {

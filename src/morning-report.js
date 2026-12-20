@@ -1,5 +1,6 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { safePathWithin } from "./safe-path.js";
 import { fetchSonarOverview } from "./sonar.js";
 import { readJsonIfExists, readJsonLines } from "./storage.js";
 
@@ -59,7 +60,7 @@ function uniqueFlakyTests(triages) {
   for (const triage of triages) {
     for (const name of triage.flaky ?? []) names.add(name);
   }
-  return [...names].sort();
+  return [...names].sort((a, b) => a.localeCompare(b));
 }
 
 function totalFailedTests(probes) {
@@ -578,11 +579,12 @@ export async function postMorningReport({ url, markdown, fetchImpl = fetch }) {
 
 /** Read events.jsonl from logDir, write morning-report.md and morning-report.html, and optionally post. */
 export async function generateMorningReport({ logDir, cfg, post = false, fetchImpl = fetch, generatedAt = new Date().toISOString(), sonar }) {
-  if (!existsSync(join(logDir, "events.jsonl"))) {
-    throw new Error(`No events.jsonl found in ${logDir}`);
+  const safeLogDir = safePathWithin(cfg?.runsDir ?? logDir, logDir, "report directory");
+  if (!existsSync(join(safeLogDir, "events.jsonl"))) {
+    throw new Error(`No events.jsonl found in ${safeLogDir}`);
   }
-  const events = readJsonLines(join(logDir, "events.jsonl"));
-  const shiftState = readJsonIfExists(join(logDir, "shift.json")) ?? { shiftId: logDir.split("/").pop(), startedAt: events[0]?.ts };
+  const events = readJsonLines(join(safeLogDir, "events.jsonl"));
+  const shiftState = readJsonIfExists(join(safeLogDir, "shift.json")) ?? { shiftId: safeLogDir.split("/").pop(), startedAt: events[0]?.ts };
 
   let sonarOverview = sonar;
   if (sonarOverview === undefined && cfg?.sonarToken) {
@@ -601,8 +603,8 @@ export async function generateMorningReport({ logDir, cfg, post = false, fetchIm
   const data = buildMorningReportData(events, { shiftState, generatedAt, sonar: sonarOverview });
   const markdown = renderMorningReportMarkdown(data);
   const html = renderMorningReportHtml(data);
-  const reportPath = join(logDir, "morning-report.md");
-  const htmlPath = join(logDir, "morning-report.html");
+  const reportPath = join(safeLogDir, "morning-report.md");
+  const htmlPath = join(safeLogDir, "morning-report.html");
   writeFileSync(reportPath, markdown);
   writeFileSync(htmlPath, html);
 
