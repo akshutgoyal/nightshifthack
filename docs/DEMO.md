@@ -76,7 +76,7 @@ Judging gives 10 points for a clear ≤ 3:00 video that shows **both tools** and
 
 ```bash
 npm run preflight             # readiness checklist (live model, Tirion, SonarQube, GitHub, 6h log)
-npm test                      # 80 keyless tests
+npm test                      # 83 keyless tests
 npm run status
 npm run demo:reset
 

@@ -12,34 +12,23 @@ tirion auth status         # should show a provider with ✓ ok
 tirion doctor              # provider section should be ok, not "not configured"
 ```
 
-### Custom OpenAI-compatible provider (configured on this machine)
+### Provider profiles configured on this machine
 
-Tirion supports a generic `openai_compatible` Provider profile. In `~/.tirion/config/user-settings.toml` this machine uses (no secrets in this file; the key lives in Tirion's protected credential store):
+Tirion's `~/.tirion/config/user-settings.toml` keeps stored credentials for three profiles in Tirion's protected credential store (no keys in the TOML):
 
-```toml
-[provider_profiles.ccgoat]
-service = "openai_compatible"
-base_url = "https://api.commandcode.ai/provider/v1"
-authentication = { primary = { source = "stored", scope = "user", key = "ccgoat" } }
+- **`openrouter` (active for Build/Plan/Ask/Orchestrate/Freehand/Utility)** — `deepseek/deepseek-v4.1-flash-1214` via OpenRouter:
+  ```toml
+  [provider_profiles.openrouter]
+  authentication = { primary = { source = "stored", scope = "user", key = "openrouter" } }
 
-[model_profiles.nightshift_build]
-provider_profile = "ccgoat"
-base_model = "deepseek/deepseek-v4.1-flash"
+  [model_profiles.nightshift_build]
+  provider_profile = "openrouter"
+  base_model = "deepseek/deepseek-v4.1-flash-1214"
+  ```
+- **`gemini`** — `service = "google"`, stored key (free-tier quota is small).
+- **`ccgoat`** — custom `openai_compatible` profile at `https://api.commandcode.ai/provider/v1` (Command Code API credits currently exhausted).
 
-[model_profiles.nightshift_utility]
-provider_profile = "ccgoat"
-base_model = "deepseek/deepseek-v4-flash"
-
-[roles]
-build = "nightshift_build"
-plan = "nightshift_build"
-ask = "nightshift_build"
-orchestrate = "nightshift_build"
-freehand = "nightshift_build"
-utility = "nightshift_utility"
-```
-
-Store the key once with `tirion auth set ccgoat < key.txt` (or paste inside `tirion auth login --setup`). Verify with `tirion providers show ccgoat` / `tirion --prompt "Reply OK"`. For a different provider, use its built-in id (`openai`, `anthropic`, `google`, `deepseek`, `openrouter`, `ollama`, ...) instead of the custom profile.
+Switch by editing `[roles]` / `[model_profiles.*]` or running `tirion auth login --setup`; store a key once with `tirion auth set <profile> < key.txt`. Verify with `tirion config validate`, `tirion auth status`, and `tirion --prompt "Reply OK"`.
 
 ## 2. Official "one prompt" starter (reference)
 

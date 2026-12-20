@@ -61,7 +61,7 @@ Then connect the three external pieces (details in [.env.example](.env.example))
 Sanity checks (keyless, no credentials needed):
 
 ```bash
-npm test                  # 80 unit + integration tests, keyless
+npm test                  # 83 unit + integration tests, keyless
 npm run demo:crash        # keyless pull-the-plug dry run
 ```
 
@@ -125,6 +125,7 @@ Set `NIGHTSHIFT_OPEN_PR=1` (with `NIGHTSHIFT_TARGET_DIR` pointing at a dedicated
 - **Triage validated against probe data:** `record_triage` recomputes the classification and rejects mismatches, so a model cannot invent or hide flaky tests.
 - **Tirion is the only code editor:** Fixer's only code path is `tirion_fix`, which runs Tirion headlessly on a fresh branch with a retry cap (`NIGHTSHIFT_MAX_FIX_ATTEMPTS`). If Tirion changes nothing, verification fails and the fix is discarded.
 - **Crash-safe state:** checkpoints and state files are written atomically (temp file + rename); tool steps are idempotent so replaying an in-flight step after a crash is safe.
+- **Path confinement:** CLI path flags are intentionally not accepted; run/target paths come from env config and are canonicalized/confined with `src/safe-path.js` (`realpathSync` + prefix checks), and persisted JSON state is never trusted for filesystem paths. This cleared all SonarQube `jssecurity:S8707` findings.
 
 ## Environment variables
 
@@ -187,7 +188,7 @@ nightshifthack/
 ├── fixtures/
 │   ├── demo-repo/        # intentionally flaky fixture repo (order + timezone bugs)
 │   └── demo-tirion.mjs   # keyless demo stub for tests/dry runs (NOT real Tirion)
-├── test/                 # node:test suites (80 tests, keyless)
+├── test/                 # node:test suites (83 tests, keyless)
 ├── runs/                 # run logs, checkpoints, artifacts, morning reports
 ├── docs/
 │   ├── HACKATHON.md      # event rules, prizes, scorecard, submission checklist
@@ -211,6 +212,8 @@ nightshifthack/
 
 ## Current status on this machine
 
-- 80/80 tests pass; coverage ~93.5% overall / 95%+ on `src` (excluding `cli.js`); local SonarJS lint (recommended rules) reports 0 issues; GitHub Actions CI is green.
-- Local `.env` (gitignored) is wired to a live OpenAI-compatible model endpoint; Tirion is authenticated via a custom `ccgoat` provider profile; both a **live cycle** and the **live pull-the-plug demo** (real Omega model + real Tirion, against a local mock quality gate) passed end to end.
-- Still required before submission: import the repo into **SonarQube Cloud**, add the `SONAR_TOKEN` GitHub secret and `.env` token, confirm the quality gate passes on `main`, run the real **6-hour** `npm run nightshift:6h` with the green gate and commit `runs/<date>/shift-*/`, record the ≤3:00 demo, register on WeMakeDevs, submit the feedback form, and post on X/LinkedIn for the bonus. Run `npm run preflight` any time for the live checklist.
+- **Tests/quality:** 83/83 tests pass; SonarJS recommended lint 0 issues; GitHub Actions CI is green on Node 22.
+- **SonarQube Cloud:** project `akshutgoyal_nightshifthack` (org `akshutgoyal`) imported; **quality gate OK on `main`** with **0 bugs, 0 vulnerabilities, 0 code smells, 95.9% coverage, ratings A/A/A**, CI scan + quality-gate action running with the `SONAR_TOKEN` secret. `npm run preflight` reports SonarQube ✅.
+- **Live model:** local gitignored `.env` uses OpenRouter `deepseek/deepseek-v4.1-flash-1214` (`OPENROUTER_API_KEY`); Tirion uses the same model through a stored `openrouter` provider profile. (Earlier local Command Code credits ran out and Gemini free-tier quota is only 20 requests/day, so OpenRouter's cheap paid model is used for the overnight run.)
+- **6-hour shift:** started **2026-12-20 23:36 IST** (`runs/2026-12-20/shift-173650/`), ends **05:06 IST on 2026-12-21**; cycle 1 detected both flakes, real Tirion fixed the fixture, verification passed and it merged after the real SonarQube gate returned OK (`b266803d`). The shift auto-commits and pushes the complete run log + morning reports when it finishes.
+- **Still required for submission:** record the ≤3:00 demo video, register on WeMakeDevs and submit (repo + SonarQube link + video + feedback form), fill the feedback form on Tirion & Omega, star `future-agi/omega`, and optionally post on X/LinkedIn for the bonus.

@@ -14,8 +14,8 @@ This page records what was verified **live on this machine** (real Omega live mo
 | Tirion CLI | 0.5.0.983 (`/home/akshut/.local/bin/tirion`) |
 | Omega live model | `openai-compatible:deepseek/deepseek-v4.1-flash` via a custom OpenAI-compatible endpoint (`OMEGA_LIVE_BASE_URL`, key in local `.env`, not committed) |
 | Tirion provider | custom `ccgoat` OpenAI-compatible Provider profile (`~/.tirion/config/user-settings.toml`), credential stored in Tirion's protected store; `tirion auth status` shows `ccgoat ✓ ok` |
-| SonarQube | **local mock HTTP quality-gate endpoint only**; SonarQube Cloud org/project does not exist yet (`sonarcloud.io` public org search for `akshutgoyal` returned 0 organizations) |
-| Tests / lint | 80/80 tests pass; SonarJS recommended lint 0 issues; CI green on GitHub Actions (Node 22) |
+| SonarQube | **SonarQube Cloud** org `akshutgoyal`, project `akshutgoyal_nightshifthack` imported 2026-12-20; token in `.env` + GitHub secret; CI scan + quality gate green; gate OK, 0 issues, 95.9% coverage, ratings A/A/A |
+| Tests / lint | 83/83 tests pass; SonarJS recommended lint 0 issues; CI green on GitHub Actions (Node 22) |
 
 ## 1. Live cycle end to end (real model + real Tirion)
 
@@ -63,7 +63,7 @@ Observed:
 | `sess_ff349a2eb28b2d32` | SonarQube Cloud project snapshot in Markdown + HTML reports (+ fail-soft measures client, tests) | [02](tirion-sessions/02-sonar-snapshot.md) | `2eb9ffa` |
 | `sess_6af4029ae006e9ce` | Optional PR mode: push verified branch + `gh pr create` after gate OK, rollback on failure, report "Needs you" PR checklist (+ tests) | [03](tirion-sessions/03-pr-mode.md) | `b7cb4c5` |
 
-All three were reviewed, independently tested (`npm test`: 80/80) and committed with "built with Tirion" messages. A subsequent refactor (`4226447`) cleared all SonarJS recommended-rule lint findings.
+All three were reviewed, independently tested and committed with "built with Tirion" messages. A subsequent refactor (`4226447`) cleared all SonarJS recommended-rule lint findings.
 
 ## 4. Short timed shift smoke test (live model + real Tirion)
 
@@ -77,11 +77,20 @@ node src/cli.js shift --hours 0.03 --interval-minutes 5 --new
 
 Observed: `shift.started` mode `openai-compatible:deepseek/deepseek-v4.1-flash`; cycle-001 ran with the live model + real Tirion and merged (`349b59774eb1...`) after verification + gate OK; fixed the fixture target so only one cycle was needed; shift completed on its deadline and wrote `morning-report.md` **and** `morning-report.html` (9,379 bytes) including the SonarQube Cloud snapshot panel and timeline. This confirms the unattended shift loop and both report formats work live end to end (the official run must still be a full 6+ hours against the real SonarQube Cloud gate).
 
+## 5. SonarQube Cloud connected + security hardening (2026-12-20)
+
+- Organization `akshutgoyal` and project `akshutgoyal_nightshifthack` created and imported into SonarQube Cloud (EU region); Automatic Analysis disabled in favour of CI-based analysis via `.github/workflows/ci.yml` + `sonar-project.properties`.
+- `SONAR_TOKEN` stored in local `.env` (gitignored) and as GitHub Actions secret; CI scan + quality-gate action run green.
+- First CI scan exposed issues that were fixed in commits `89038b3` and `66e9f35`:
+  - `javascript:S2871` sort-comparator bugs in `src/tools.js`, `src/morning-report.js`, test.
+  - `jssecurity:S8707` path-injection findings: added `src/safe-path.js` path confinement, removed CLI path flags (paths now env-only: `NIGHTSHIFT_RUNS_DIR`, `NIGHTSHIFT_TARGET_DIR`, `NIGHTSHIFT_RUN_DIR`), stopped trusting paths read from JSON state, derive/scan run & active shift directories, added `test/safe-path.test.mjs`.
+  - CI hardening: pinned all GitHub Actions to full commit SHAs, `npm ci --ignore-scripts`, added `workflow_dispatch`.
+- Result: **Quality gate OK on `main`; 0 bugs, 0 vulnerabilities, 0 code smells; coverage 95.9%; maintainability/reliability/security ratings 1.0 (A)**. `npm run preflight` shows SonarQube ✅.
+- Model switch for the overnight run: Command Code API credits ran out (`insufficient credits`) and Gemini free tier allows only 20 requests/day per model, so local `.env` now uses OpenRouter `deepseek/deepseek-v4.1-flash-1214` (cheap paid model, tools supported, ~$0.034/M input) with Tirion's stored `openrouter` profile on the same model. A live cycle with this setup merged against the real SonarQube gate (`8051e3c3`).
+- **6-hour shift started 2026-12-20 23:36 IST** (`runs/2026-12-20/shift-173650/`, ends 05:06 IST 2026-12-21). Cycle 1 merged after the real gate returned OK (`b266803d`); wrapper auto-commits and pushes the run log when it finishes.
+
 ## What is still external / not done
 
-1. **SonarQube Cloud account + project import** for `akshutgoyal/nightshifthack` (org `akshutgoyal`, project key `akshutgoyal_nightshifthack`) and a user token in `.env` + GitHub secret `SONAR_TOKEN`; then confirm the quality gate passes on `main` (CI workflow is ready and already green with scan steps skipped).
-2. **Real 6-hour shift with the real gate green:** `npm run nightshift:6h` (the live model + Tirion are already working; once `SONAR_TOKEN` is set, cycles merge after the gate and the shift writes `runs/<date>/shift-*/nightshift.log`, `events.jsonl`, `morning-report.md`, `morning-report.html`). Commit the shift folder.
-3. **Demo video** (≤ 3:00) per [DEMO.md](DEMO.md) showing Tirion, agents at work, 6h log, dashboard + pull-the-plug with the real SonarQube gate.
-4. **WeMakeDevs registration + submission** with repo URL, SonarQube project URL, video, feedback form on Tirion & Omega, and (bonus) X/LinkedIn post links; star `future-agi/omega` for the bonus draw; optional `MORNING_REPORT_WEBHOOK_URL` for the morning-report bonus.
-
-`npm run preflight` currently reports the two ❌ items above (SonarQube gate, 6-hour live run) and passes the rest.
+1. **Wait for the 6-hour shift to finish** (~05:06 IST, 2026-12-21). It auto-commits and pushes `runs/2026-12-20/shift-173650/` (log, events, per-cycle artifacts, `morning-report.md`, `morning-report.html`). After it finishes, run `npm run preflight` — it should be READY (only the optional target-repo warning may remain) and confirm the pushed run-log commit + CI on GitHub.
+2. **Demo video** (≤ 3:00) per [DEMO.md](DEMO.md): Tirion building (docs/tirion-sessions + git log), SonarQube gate passing, live agents at work, 6h log, HTML morning report dashboard, live pull-the-plug test (`npm run demo:crash -- --live`).
+3. **WeMakeDevs registration + submission** before Dec 23, 11:59 PM IST: repo URL, SonarQube project link (`https://sonarcloud.io/project/overview?id=akshutgoyal_nightshifthack`), demo video, feedback form on Tirion & Omega, and (bonus) X/LinkedIn post links; star `future-agi/omega` for the bonus draw; optional `MORNING_REPORT_WEBHOOK_URL` for the morning-report bonus.
