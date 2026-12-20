@@ -195,6 +195,7 @@ nightshifthack/
 │   ├── DEMO.md           # 3-minute demo video script + recording commands
 │   ├── TIRION_PROMPT.md  # prompts + local provider setup for building with Tirion
 │   ├── LIVE_VERIFICATION.md  # what was verified live (and what remains external)
+│   ├── SUBMISSION.md     # submission fields, feedback notes, social post drafts
 │   ├── tirion-sessions/  # prompts + results of the Tirion sessions that built features
 │   └── assets/           # morning report dashboard screenshot
 ├── sonar-project.properties
@@ -209,6 +210,7 @@ nightshifthack/
 - [docs/DEMO.md](docs/DEMO.md) — a timed ≤3-minute demo video script covering Tirion, the agents, the 6-hour log, the HTML morning report, and the pull-the-plug test.
 - [docs/TIRION_PROMPT.md](docs/TIRION_PROMPT.md) — prompts for using Tirion to build on this starter + custom OpenAI-compatible provider TOML.
 - [docs/LIVE_VERIFICATION.md](docs/LIVE_VERIFICATION.md) — live runs verified on this machine, and exactly which external steps remain.
+- [docs/SUBMISSION.md](docs/SUBMISSION.md) — ready-to-use submission fields, feedback-form notes and X/LinkedIn post drafts.
 
 ## Current status on this machine
 
