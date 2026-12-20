@@ -13,3 +13,6 @@ coverage/
 # editor / OS noise
 .DS_Store
 *.tmp
+
+# local active-shift marker (runtime state, not part of the committed run log)
+runs/.active-shift.json
