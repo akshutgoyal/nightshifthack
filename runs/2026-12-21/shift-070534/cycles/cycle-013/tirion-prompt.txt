@@ -1,0 +1,12 @@
+Night Shift cycle cycle-013 watched this repository's test suite and found flaky tests by
+running it repeatedly with different test order seeds and timezones.
+
+Flaky tests (failed in some rounds, passed in others):
+- cache: starts empty
+- date: labels a UTC instant with its UTC calendar date
+
+Agent brief: Fix two flaky tests in the target repository. (1) "cache: starts empty" is order-dependent: cache state leaks between tests, so reset/isolate the cache (e.g. clear it in setup/teardown or make it a fresh per-test instance) so the test is order-independent. (2) "date: labels a UTC instant with its UTC calendar date" is timezone-dependent: the date computation uses local timezone instead of UTC, so make it compute the calendar date in UTC (e.g. use UTC getters/formatting) so it passes under any TZ. Do not change the other, stable tests and do not weaken the assertions.
+
+Fix the root cause in this repository with the smallest safe change.
+Do not delete tests, skip tests, or weaken assertions to make the suite green.
+Run the test suite to confirm your fix, then summarize what you changed in one short paragraph.

@@ -1,0 +1,774 @@
+{
+  "workflowId": "nightshift-flaky-hunter",
+  "workflowRunId": "workflow_run_37f9ca05-0207-49e3-90bf-92ff33ad1e38",
+  "savedAt": "2026-12-21T12:22:18.925Z",
+  "checkpoint": {
+    "id": "workflow_checkpoint_35d28931-bee6-4259-8b4f-ca68d96a2820",
+    "phase": "finished",
+    "superstep": 7,
+    "createdAt": "2026-12-21T12:22:18.925Z",
+    "completedNodeIds": [
+      "input",
+      "probe_1",
+      "probe_2",
+      "probe_3",
+      "scout",
+      "fixer",
+      "finalize",
+      "final"
+    ],
+    "scheduledNodeIds": [
+      "input",
+      "probe_1",
+      "probe_2",
+      "probe_3",
+      "scout",
+      "fixer",
+      "finalize",
+      "final"
+    ],
+    "matchedEdgeIds": [
+      "input-probe-1",
+      "probe-1-probe-2",
+      "probe-2-probe-3",
+      "probe-3-scout",
+      "scout-fixer",
+      "fixer-finalize",
+      "finalize-final"
+    ],
+    "nextNodeIds": [],
+    "state": {
+      "input": {
+        "cycleId": "cycle-022",
+        "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+        "probeRounds": 3,
+        "seeds": [
+          17,
+          41,
+          65
+        ],
+        "timezones": [
+          "UTC",
+          "Pacific/Kiritimati",
+          "America/Los_Angeles"
+        ]
+      },
+      "nodes": {
+        "input": {
+          "cycleId": "cycle-022",
+          "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+          "probeRounds": 3,
+          "seeds": [
+            17,
+            41,
+            65
+          ],
+          "timezones": [
+            "UTC",
+            "Pacific/Kiritimati",
+            "America/Los_Angeles"
+          ]
+        },
+        "probe_1": {
+          "id": "tool_call_4e75706e-0841-4023-81ff-643e7022a36b",
+          "name": "run_test_round",
+          "ok": true,
+          "content": {
+            "round": 1,
+            "seed": 17,
+            "timezone": "UTC",
+            "ok": true,
+            "passed": 5,
+            "failed": 0,
+            "tests": [
+              {
+                "name": "date: labels a UTC instant with its UTC calendar date",
+                "passed": true
+              },
+              {
+                "name": "math: clamps values into range",
+                "passed": true
+              },
+              {
+                "name": "cache: starts empty",
+                "passed": true
+              },
+              {
+                "name": "cache: stores a user profile",
+                "passed": true
+              },
+              {
+                "name": "math: adds two numbers",
+                "passed": true
+              }
+            ],
+            "error": null
+          },
+          "metadata": {
+            "durationMs": 36
+          }
+        },
+        "probe_2": {
+          "id": "tool_call_d8488889-32ec-47c1-bb3d-10368a7508b3",
+          "name": "run_test_round",
+          "ok": true,
+          "content": {
+            "round": 2,
+            "seed": 41,
+            "timezone": "Pacific/Kiritimati",
+            "ok": true,
+            "passed": 5,
+            "failed": 0,
+            "tests": [
+              {
+                "name": "cache: stores a user profile",
+                "passed": true
+              },
+              {
+                "name": "math: adds two numbers",
+                "passed": true
+              },
+              {
+                "name": "cache: starts empty",
+                "passed": true
+              },
+              {
+                "name": "date: labels a UTC instant with its UTC calendar date",
+                "passed": true
+              },
+              {
+                "name": "math: clamps values into range",
+                "passed": true
+              }
+            ],
+            "error": null
+          },
+          "metadata": {
+            "durationMs": 36
+          }
+        },
+        "probe_3": {
+          "id": "tool_call_6ae3b8f9-69f5-4a75-bc87-006fd23732ed",
+          "name": "run_test_round",
+          "ok": true,
+          "content": {
+            "round": 3,
+            "seed": 65,
+            "timezone": "America/Los_Angeles",
+            "ok": true,
+            "passed": 5,
+            "failed": 0,
+            "tests": [
+              {
+                "name": "math: clamps values into range",
+                "passed": true
+              },
+              {
+                "name": "date: labels a UTC instant with its UTC calendar date",
+                "passed": true
+              },
+              {
+                "name": "math: adds two numbers",
+                "passed": true
+              },
+              {
+                "name": "cache: starts empty",
+                "passed": true
+              },
+              {
+                "name": "cache: stores a user profile",
+                "passed": true
+              }
+            ],
+            "error": null
+          },
+          "metadata": {
+            "durationMs": 35
+          }
+        },
+        "scout": {
+          "id": "run_bdf69e46-7560-469b-b59a-3f5ae72f480d",
+          "agentId": "scout",
+          "sessionId": "session_de2fd05b-394e-4413-acac-fd331465cbe6",
+          "traceId": "trace_5c72d097-878e-4475-958d-ffab2804c950",
+          "content": "No flaky tests were found — all 5 tests passed in all 3 rounds and are classified stable.",
+          "toolResults": [
+            {
+              "id": "call-80ff87ab-888a-4b1d-add7-83d0ef70c17a",
+              "name": "record_triage",
+              "ok": true,
+              "content": {
+                "recorded": true,
+                "flaky": [],
+                "alwaysFailing": [],
+                "stable": [
+                  "cache: starts empty",
+                  "cache: stores a user profile",
+                  "date: labels a UTC instant with its UTC calendar date",
+                  "math: adds two numbers",
+                  "math: clamps values into range"
+                ]
+              },
+              "metadata": {
+                "durationMs": 1
+              }
+            }
+          ],
+          "learningItems": 1,
+          "memoriesWritten": 0
+        },
+        "fixer": {
+          "id": "run_a6703c5d-5117-4d10-9358-651ed76549cd",
+          "agentId": "fixer",
+          "sessionId": "session_18615184-b401-4d99-a76c-772704525776",
+          "traceId": "trace_75824924-bf4a-400a-bc5f-59110b9979de",
+          "content": "Nothing to fix. The Scout's triage reports all 5 tests passed in all 3 rounds and are classified stable, so there are no flaky tests to hand to Tirion, no verification rerun, and no SonarQube gate check needed. No files were edited and no merge is claimed.",
+          "toolResults": [],
+          "learningItems": 0,
+          "memoriesWritten": 0
+        },
+        "finalize": {
+          "id": "tool_call_9d8f33e9-da51-4680-b8d8-46487df52696",
+          "name": "finalize_cycle",
+          "ok": true,
+          "content": {
+            "cycleId": "cycle-022",
+            "finishedAt": "2026-12-21T12:22:18.923Z",
+            "status": "nothing_to_do",
+            "reason": "No flaky tests detected in probe rounds"
+          },
+          "metadata": {
+            "durationMs": 1
+          }
+        },
+        "final": {
+          "cycleId": "cycle-022",
+          "finishedAt": "2026-12-21T12:22:18.923Z",
+          "status": "nothing_to_do",
+          "reason": "No flaky tests detected in probe rounds"
+        }
+      },
+      "steps": [
+        {
+          "nodeId": "input",
+          "kind": "input",
+          "status": "succeeded",
+          "superstep": 0,
+          "startedAt": "2026-12-21T12:22:15.904Z",
+          "endedAt": "2026-12-21T12:22:15.905Z",
+          "input": {
+            "cycleId": "cycle-022",
+            "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+            "probeRounds": 3,
+            "seeds": [
+              17,
+              41,
+              65
+            ],
+            "timezones": [
+              "UTC",
+              "Pacific/Kiritimati",
+              "America/Los_Angeles"
+            ]
+          },
+          "output": {
+            "cycleId": "cycle-022",
+            "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+            "probeRounds": 3,
+            "seeds": [
+              17,
+              41,
+              65
+            ],
+            "timezones": [
+              "UTC",
+              "Pacific/Kiritimati",
+              "America/Los_Angeles"
+            ]
+          }
+        },
+        {
+          "nodeId": "probe_1",
+          "kind": "tool",
+          "status": "succeeded",
+          "superstep": 1,
+          "startedAt": "2026-12-21T12:22:15.905Z",
+          "endedAt": "2026-12-21T12:22:15.942Z",
+          "input": {
+            "cycleId": "cycle-022",
+            "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+            "probeRounds": 3,
+            "seeds": [
+              17,
+              41,
+              65
+            ],
+            "timezones": [
+              "UTC",
+              "Pacific/Kiritimati",
+              "America/Los_Angeles"
+            ]
+          },
+          "output": {
+            "id": "tool_call_4e75706e-0841-4023-81ff-643e7022a36b",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 1,
+              "seed": 17,
+              "timezone": "UTC",
+              "ok": true,
+              "passed": 5,
+              "failed": 0,
+              "tests": [
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": true
+                },
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": true
+                },
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 36
+            }
+          },
+          "toolResult": {
+            "id": "tool_call_4e75706e-0841-4023-81ff-643e7022a36b",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 1,
+              "seed": 17,
+              "timezone": "UTC",
+              "ok": true,
+              "passed": 5,
+              "failed": 0,
+              "tests": [
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": true
+                },
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": true
+                },
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 36
+            }
+          }
+        },
+        {
+          "nodeId": "probe_2",
+          "kind": "tool",
+          "status": "succeeded",
+          "superstep": 2,
+          "startedAt": "2026-12-21T12:22:15.943Z",
+          "endedAt": "2026-12-21T12:22:15.980Z",
+          "input": {
+            "id": "tool_call_4e75706e-0841-4023-81ff-643e7022a36b",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 1,
+              "seed": 17,
+              "timezone": "UTC",
+              "ok": true,
+              "passed": 5,
+              "failed": 0,
+              "tests": [
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": true
+                },
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": true
+                },
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 36
+            }
+          },
+          "output": {
+            "id": "tool_call_d8488889-32ec-47c1-bb3d-10368a7508b3",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 2,
+              "seed": 41,
+              "timezone": "Pacific/Kiritimati",
+              "ok": true,
+              "passed": 5,
+              "failed": 0,
+              "tests": [
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": true
+                },
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": true
+                },
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 36
+            }
+          },
+          "toolResult": {
+            "id": "tool_call_d8488889-32ec-47c1-bb3d-10368a7508b3",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 2,
+              "seed": 41,
+              "timezone": "Pacific/Kiritimati",
+              "ok": true,
+              "passed": 5,
+              "failed": 0,
+              "tests": [
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": true
+                },
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": true
+                },
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 36
+            }
+          }
+        },
+        {
+          "nodeId": "probe_3",
+          "kind": "tool",
+          "status": "succeeded",
+          "superstep": 3,
+          "startedAt": "2026-12-21T12:22:15.980Z",
+          "endedAt": "2026-12-21T12:22:16.016Z",
+          "input": {
+            "id": "tool_call_d8488889-32ec-47c1-bb3d-10368a7508b3",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 2,
+              "seed": 41,
+              "timezone": "Pacific/Kiritimati",
+              "ok": true,
+              "passed": 5,
+              "failed": 0,
+              "tests": [
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": true
+                },
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": true
+                },
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 36
+            }
+          },
+          "output": {
+            "id": "tool_call_6ae3b8f9-69f5-4a75-bc87-006fd23732ed",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 3,
+              "seed": 65,
+              "timezone": "America/Los_Angeles",
+              "ok": true,
+              "passed": 5,
+              "failed": 0,
+              "tests": [
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                },
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": true
+                },
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 35
+            }
+          },
+          "toolResult": {
+            "id": "tool_call_6ae3b8f9-69f5-4a75-bc87-006fd23732ed",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 3,
+              "seed": 65,
+              "timezone": "America/Los_Angeles",
+              "ok": true,
+              "passed": 5,
+              "failed": 0,
+              "tests": [
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                },
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": true
+                },
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 35
+            }
+          }
+        },
+        {
+          "nodeId": "scout",
+          "kind": "agent",
+          "status": "succeeded",
+          "superstep": 4,
+          "startedAt": "2026-12-21T12:22:16.017Z",
+          "endedAt": "2026-12-21T12:22:18.146Z",
+          "input": "Target repository: /home/runner/work/nightshifthack/nightshifthack/.nightshift/target\nProbe results across 3 test-suite rounds (seeded test order and timezone vary per round):\nRound 1: {\"round\":1,\"seed\":17,\"timezone\":\"UTC\",\"ok\":true,\"passed\":5,\"failed\":0,\"tests\":[{\"name\":\"date: labels a UTC instant with its UTC calendar date\",\"passed\":true},{\"name\":\"math: clamps values into range\",\"passed\":true},{\"name\":\"cache: starts empty\",\"passed\":true},{\"name\":\"cache: stores a user profile\",\"passed\":true},{\"name\":\"math: adds two numbers\",\"passed\":true}],\"error\":null}\nRound 2: {\"round\":2,\"seed\":41,\"timezone\":\"Pacific/Kiritimati\",\"ok\":true,\"passed\":5,\"failed\":0,\"tests\":[{\"name\":\"cache: stores a user profile\",\"passed\":true},{\"name\":\"math: adds two numbers\",\"passed\":true},{\"name\":\"cache: starts empty\",\"passed\":true},{\"name\":\"date: labels a UTC instant with its UTC calendar date\",\"passed\":true},{\"name\":\"math: clamps values into range\",\"passed\":true}],\"error\":null}\nRound 3: {\"round\":3,\"seed\":65,\"timezone\":\"America/Los_Angeles\",\"ok\":true,\"passed\":5,\"failed\":0,\"tests\":[{\"name\":\"math: clamps values into range\",\"passed\":true},{\"name\":\"date: labels a UTC instant with its UTC calendar date\",\"passed\":true},{\"name\":\"math: adds two numbers\",\"passed\":true},{\"name\":\"cache: starts empty\",\"passed\":true},{\"name\":\"cache: stores a user profile\",\"passed\":true}],\"error\":null}\nClassify every test as flaky, alwaysFailing, or stable, then call record_triage exactly once with the classification and a short brief for the Fixer. Finish with a one-line summary.",
+          "output": {
+            "id": "run_bdf69e46-7560-469b-b59a-3f5ae72f480d",
+            "agentId": "scout",
+            "sessionId": "session_de2fd05b-394e-4413-acac-fd331465cbe6",
+            "traceId": "trace_5c72d097-878e-4475-958d-ffab2804c950",
+            "content": "No flaky tests were found — all 5 tests passed in all 3 rounds and are classified stable.",
+            "toolResults": [
+              {
+                "id": "call-80ff87ab-888a-4b1d-add7-83d0ef70c17a",
+                "name": "record_triage",
+                "ok": true,
+                "content": {
+                  "recorded": true,
+                  "flaky": [],
+                  "alwaysFailing": [],
+                  "stable": [
+                    "cache: starts empty",
+                    "cache: stores a user profile",
+                    "date: labels a UTC instant with its UTC calendar date",
+                    "math: adds two numbers",
+                    "math: clamps values into range"
+                  ]
+                },
+                "metadata": {
+                  "durationMs": 1
+                }
+              }
+            ],
+            "learningItems": 1,
+            "memoriesWritten": 0
+          },
+          "runtimeRunId": "run_bdf69e46-7560-469b-b59a-3f5ae72f480d",
+          "runtimeTraceId": "trace_5c72d097-878e-4475-958d-ffab2804c950"
+        },
+        {
+          "nodeId": "fixer",
+          "kind": "agent",
+          "status": "succeeded",
+          "superstep": 5,
+          "startedAt": "2026-12-21T12:22:18.147Z",
+          "endedAt": "2026-12-21T12:22:18.920Z",
+          "input": "Triage from the Scout:\nNo flaky tests were found — all 5 tests passed in all 3 rounds and are classified stable.\n\nFollow your runbook: if there are flaky tests, call tirion_fix, then verify_fix if Tirion succeeded, then check_sonar_gate if verification passed. Never edit files yourself and never claim the change is merged; the finalize guard merges only when verification passed and the quality gate is OK.",
+          "output": {
+            "id": "run_a6703c5d-5117-4d10-9358-651ed76549cd",
+            "agentId": "fixer",
+            "sessionId": "session_18615184-b401-4d99-a76c-772704525776",
+            "traceId": "trace_75824924-bf4a-400a-bc5f-59110b9979de",
+            "content": "Nothing to fix. The Scout's triage reports all 5 tests passed in all 3 rounds and are classified stable, so there are no flaky tests to hand to Tirion, no verification rerun, and no SonarQube gate check needed. No files were edited and no merge is claimed.",
+            "toolResults": [],
+            "learningItems": 0,
+            "memoriesWritten": 0
+          },
+          "runtimeRunId": "run_a6703c5d-5117-4d10-9358-651ed76549cd",
+          "runtimeTraceId": "trace_75824924-bf4a-400a-bc5f-59110b9979de"
+        },
+        {
+          "nodeId": "finalize",
+          "kind": "tool",
+          "status": "succeeded",
+          "superstep": 6,
+          "startedAt": "2026-12-21T12:22:18.921Z",
+          "endedAt": "2026-12-21T12:22:18.923Z",
+          "input": {
+            "id": "run_a6703c5d-5117-4d10-9358-651ed76549cd",
+            "agentId": "fixer",
+            "sessionId": "session_18615184-b401-4d99-a76c-772704525776",
+            "traceId": "trace_75824924-bf4a-400a-bc5f-59110b9979de",
+            "content": "Nothing to fix. The Scout's triage reports all 5 tests passed in all 3 rounds and are classified stable, so there are no flaky tests to hand to Tirion, no verification rerun, and no SonarQube gate check needed. No files were edited and no merge is claimed.",
+            "toolResults": [],
+            "learningItems": 0,
+            "memoriesWritten": 0
+          },
+          "output": {
+            "id": "tool_call_9d8f33e9-da51-4680-b8d8-46487df52696",
+            "name": "finalize_cycle",
+            "ok": true,
+            "content": {
+              "cycleId": "cycle-022",
+              "finishedAt": "2026-12-21T12:22:18.923Z",
+              "status": "nothing_to_do",
+              "reason": "No flaky tests detected in probe rounds"
+            },
+            "metadata": {
+              "durationMs": 1
+            }
+          },
+          "toolResult": {
+            "id": "tool_call_9d8f33e9-da51-4680-b8d8-46487df52696",
+            "name": "finalize_cycle",
+            "ok": true,
+            "content": {
+              "cycleId": "cycle-022",
+              "finishedAt": "2026-12-21T12:22:18.923Z",
+              "status": "nothing_to_do",
+              "reason": "No flaky tests detected in probe rounds"
+            },
+            "metadata": {
+              "durationMs": 1
+            }
+          }
+        },
+        {
+          "nodeId": "final",
+          "kind": "output",
+          "status": "succeeded",
+          "superstep": 7,
+          "startedAt": "2026-12-21T12:22:18.924Z",
+          "endedAt": "2026-12-21T12:22:18.924Z",
+          "input": {
+            "cycleId": "cycle-022",
+            "finishedAt": "2026-12-21T12:22:18.923Z",
+            "status": "nothing_to_do",
+            "reason": "No flaky tests detected in probe rounds"
+          },
+          "output": {
+            "cycleId": "cycle-022",
+            "finishedAt": "2026-12-21T12:22:18.923Z",
+            "status": "nothing_to_do",
+            "reason": "No flaky tests detected in probe rounds"
+          }
+        }
+      ]
+    },
+    "graphFingerprint": "9d4aa52e278e606def2b21a2b947d3857e6b7f707e46fc198c7728c460752e1d"
+  }
+}

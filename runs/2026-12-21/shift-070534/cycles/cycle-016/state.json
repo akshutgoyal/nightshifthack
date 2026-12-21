@@ -1,0 +1,73 @@
+{
+  "cycleId": "cycle-016",
+  "cycleIndex": 16,
+  "runDir": "/home/runner/work/nightshifthack/nightshifthack/runs/2026-12-21/shift-070534/cycles/cycle-016",
+  "logDir": "/home/runner/work/nightshifthack/nightshifthack/runs/2026-12-21/shift-070534",
+  "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+  "status": "completed",
+  "startedAt": "2026-12-21T10:51:47.619Z",
+  "input": {
+    "cycleId": "cycle-016",
+    "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+    "probeRounds": 3,
+    "seeds": [
+      17,
+      41,
+      65
+    ],
+    "timezones": [
+      "UTC",
+      "Pacific/Kiritimati",
+      "America/Los_Angeles"
+    ]
+  },
+  "finishedAt": "2026-12-21T10:51:51.857Z",
+  "outcome": {
+    "cycleId": "cycle-016",
+    "finishedAt": "2026-12-21T10:51:51.854Z",
+    "status": "nothing_to_do",
+    "reason": "No flaky tests detected in probe rounds"
+  },
+  "steps": [
+    {
+      "nodeId": "input",
+      "kind": "input",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "probe_1",
+      "kind": "tool",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "probe_2",
+      "kind": "tool",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "probe_3",
+      "kind": "tool",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "scout",
+      "kind": "agent",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "fixer",
+      "kind": "agent",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "finalize",
+      "kind": "tool",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "final",
+      "kind": "output",
+      "status": "succeeded"
+    }
+  ]
+}

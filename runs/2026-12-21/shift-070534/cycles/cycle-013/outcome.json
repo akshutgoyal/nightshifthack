@@ -1,0 +1,13 @@
+{
+  "cycleId": "cycle-013",
+  "finishedAt": "2026-12-21T10:06:39.945Z",
+  "status": "merged",
+  "commit": "3c77b78387574f0e7419be738aa08f11ddcd8f75",
+  "branch": "nightshift/cycle-013",
+  "commitMessage": "fix(flaky): stabilize cache: starts empty, date: labels a UTC instant with its UTC calendar date [nightshift cycle-013]",
+  "testsFixed": [
+    "cache: starts empty",
+    "date: labels a UTC instant with its UTC calendar date"
+  ],
+  "gateStatus": "OK"
+}

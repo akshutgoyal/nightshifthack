@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "exitCode": 0,
+  "signal": null,
+  "timedOut": false,
+  "error": null,
+  "durationMs": 16901,
+  "summary": "Fixed both root causes with minimal edits: `src/date-label.js` now formats UTC calendar dates using `getUTCFullYear()`/`getUTCMonth()`/`getUTCDate()`, making it timezone-independent, and `tests/cache.test.mjs` now clears `profileCache` in a `finally` block after the profile-storage test so the empty-cache assertion is order-independent without weakening assertions. Verified across multiple seeds and timezones (UTC, Pacific/Kiritimati, America/Los_Angeles) and `npm test` passes all 5 tests.",
+  "stderrPreview": "tirion: session sess_88e68d77238d8224",
+  "finishedAt": "2026-12-21T10:06:34.769Z"
+}

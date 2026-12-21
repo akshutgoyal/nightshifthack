@@ -1,0 +1,1066 @@
+{
+  "workflowId": "nightshift-flaky-hunter",
+  "workflowRunId": "workflow_run_29298048-9693-478a-bad8-4244bc5d7e2d",
+  "savedAt": "2026-12-21T10:06:39.996Z",
+  "checkpoint": {
+    "id": "workflow_checkpoint_ace0d7e2-c7d5-468a-8dd9-4386d738468d",
+    "phase": "finished",
+    "superstep": 7,
+    "createdAt": "2026-12-21T10:06:39.996Z",
+    "completedNodeIds": [
+      "input",
+      "probe_1",
+      "probe_2",
+      "probe_3",
+      "scout",
+      "fixer",
+      "finalize",
+      "final"
+    ],
+    "scheduledNodeIds": [
+      "input",
+      "probe_1",
+      "probe_2",
+      "probe_3",
+      "scout",
+      "fixer",
+      "finalize",
+      "final"
+    ],
+    "matchedEdgeIds": [
+      "input-probe-1",
+      "probe-1-probe-2",
+      "probe-2-probe-3",
+      "probe-3-scout",
+      "scout-fixer",
+      "fixer-finalize",
+      "finalize-final"
+    ],
+    "nextNodeIds": [],
+    "state": {
+      "input": {
+        "cycleId": "cycle-013",
+        "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+        "probeRounds": 3,
+        "seeds": [
+          17,
+          41,
+          65
+        ],
+        "timezones": [
+          "UTC",
+          "Pacific/Kiritimati",
+          "America/Los_Angeles"
+        ]
+      },
+      "nodes": {
+        "input": {
+          "cycleId": "cycle-013",
+          "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+          "probeRounds": 3,
+          "seeds": [
+            17,
+            41,
+            65
+          ],
+          "timezones": [
+            "UTC",
+            "Pacific/Kiritimati",
+            "America/Los_Angeles"
+          ]
+        },
+        "probe_1": {
+          "id": "tool_call_821db7d2-c860-4e79-a4e2-873b7be57fb7",
+          "name": "run_test_round",
+          "ok": true,
+          "content": {
+            "round": 1,
+            "seed": 17,
+            "timezone": "UTC",
+            "ok": true,
+            "passed": 5,
+            "failed": 0,
+            "tests": [
+              {
+                "name": "date: labels a UTC instant with its UTC calendar date",
+                "passed": true
+              },
+              {
+                "name": "math: clamps values into range",
+                "passed": true
+              },
+              {
+                "name": "cache: starts empty",
+                "passed": true
+              },
+              {
+                "name": "cache: stores a user profile",
+                "passed": true
+              },
+              {
+                "name": "math: adds two numbers",
+                "passed": true
+              }
+            ],
+            "error": null
+          },
+          "metadata": {
+            "durationMs": 47
+          }
+        },
+        "probe_2": {
+          "id": "tool_call_da9a5f14-6b7c-493f-92f6-75a5716a43ad",
+          "name": "run_test_round",
+          "ok": true,
+          "content": {
+            "round": 2,
+            "seed": 41,
+            "timezone": "Pacific/Kiritimati",
+            "ok": true,
+            "passed": 3,
+            "failed": 2,
+            "tests": [
+              {
+                "name": "cache: stores a user profile",
+                "passed": true
+              },
+              {
+                "name": "math: adds two numbers",
+                "passed": true
+              },
+              {
+                "name": "cache: starts empty",
+                "passed": false,
+                "error": "cache should be empty before this test runs\n\n1 !== 0\n"
+              },
+              {
+                "name": "date: labels a UTC instant with its UTC calendar date",
+                "passed": false,
+                "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2026-12-18'\n- '2026-12-17'\n            ^\n"
+              },
+              {
+                "name": "math: clamps values into range",
+                "passed": true
+              }
+            ],
+            "error": null
+          },
+          "metadata": {
+            "durationMs": 49
+          }
+        },
+        "probe_3": {
+          "id": "tool_call_fd3140ae-2264-4d70-bec0-2f22181b1b1c",
+          "name": "run_test_round",
+          "ok": true,
+          "content": {
+            "round": 3,
+            "seed": 65,
+            "timezone": "America/Los_Angeles",
+            "ok": true,
+            "passed": 5,
+            "failed": 0,
+            "tests": [
+              {
+                "name": "math: clamps values into range",
+                "passed": true
+              },
+              {
+                "name": "date: labels a UTC instant with its UTC calendar date",
+                "passed": true
+              },
+              {
+                "name": "math: adds two numbers",
+                "passed": true
+              },
+              {
+                "name": "cache: starts empty",
+                "passed": true
+              },
+              {
+                "name": "cache: stores a user profile",
+                "passed": true
+              }
+            ],
+            "error": null
+          },
+          "metadata": {
+            "durationMs": 48
+          }
+        },
+        "scout": {
+          "id": "run_89225040-c1d1-4405-acf4-b00a43568d4f",
+          "agentId": "scout",
+          "sessionId": "session_40c5de7b-2f24-45e0-865b-41c1caca13fa",
+          "traceId": "trace_90cef2f3-46a4-4405-9587-024573e2061d",
+          "content": "Flaky tests found: \"cache: starts empty\" (order-dependent cache leakage) and \"date: labels a UTC instant with its UTC calendar date\" (timezone-dependent date computation); no always-failing tests, the other three are stable.",
+          "toolResults": [
+            {
+              "id": "call-444064d0-a575-4f60-b2ec-300c8074d28f",
+              "name": "record_triage",
+              "ok": true,
+              "content": {
+                "recorded": true,
+                "flaky": [
+                  "cache: starts empty",
+                  "date: labels a UTC instant with its UTC calendar date"
+                ],
+                "alwaysFailing": [],
+                "stable": [
+                  "cache: stores a user profile",
+                  "math: adds two numbers",
+                  "math: clamps values into range"
+                ]
+              },
+              "metadata": {
+                "durationMs": 1
+              }
+            }
+          ],
+          "learningItems": 1,
+          "memoriesWritten": 0
+        },
+        "fixer": {
+          "id": "run_f75c7e95-29a0-4666-9ceb-db97505f82b4",
+          "agentId": "fixer",
+          "sessionId": "session_1f26f8b7-a869-4db8-b46f-4487e0b51669",
+          "traceId": "trace_39ad328d-f30d-40eb-a3f2-5b3eb12a3846",
+          "content": "Night Shift Fixer summary:\n\n- **Triage:** 2 flaky tests (\"cache: starts empty\" — order-dependent cache leakage; \"date: labels a UTC instant with its UTC calendar date\" — timezone-dependent date computation). No always-failing tests.\n- **Fix (Tirion, ok=true):** `src/date-label.js` now derives the calendar date via `getUTCFullYear()`/`getUTCMonth()`/`getUTCDate()`, and `tests/cache.test.mjs` clears `profileCache` in a `finally` block after the profile-storage test. Assertions were not weakened and the other three tests were untouched.\n- **Verification (verify_fix, ok=true):** 3 rounds with fresh seeds and timezones — 0 failures.\n- **Quality gate (check_sonar_gate):** status **OK** — all conditions pass (reliability/security/maintainability rating 1, coverage 98.3% ≥ 80, duplication 0.0% ≤ 3, hotspots reviewed 100%).\n\nBoth preconditions for merging (verification passed + quality gate OK) are met, so the deterministic finalize guard is clear to merge. I am not claiming the change is merged — that decision and action belong solely to the guard.",
+          "toolResults": [
+            {
+              "id": "call-128b055a-c86c-40da-b814-b95f31b7b520",
+              "name": "tirion_fix",
+              "ok": true,
+              "content": {
+                "ok": true,
+                "exitCode": 0,
+                "error": null,
+                "timedOut": false,
+                "durationMs": 16901,
+                "summary": "Fixed both root causes with minimal edits: `src/date-label.js` now formats UTC calendar dates using `getUTCFullYear()`/`getUTCMonth()`/`getUTCDate()`, making it timezone-independent, and `tests/cache.test.mjs` now clears `profileCache` in a `finally` block after the profile-storage test so the empty-cache assertion is order-independent without weakening assertions. Verified across multiple seeds and timezones (UTC, Pacific/Kiritimati, America/Los_Angeles) and `npm test` passes all 5 tests."
+              },
+              "metadata": {
+                "durationMs": 16919
+              }
+            },
+            {
+              "id": "call-bd13432d-29eb-4d5e-b343-575088ecdffe",
+              "name": "verify_fix",
+              "ok": true,
+              "content": {
+                "ok": true,
+                "failures": [],
+                "roundsRun": 3
+              },
+              "metadata": {
+                "durationMs": 111
+              }
+            },
+            {
+              "id": "call-a83a597b-887e-44f5-8abb-10e1a8ee2160",
+              "name": "check_sonar_gate",
+              "ok": true,
+              "content": {
+                "status": "OK",
+                "reason": null,
+                "conditions": [
+                  {
+                    "metricKey": "new_reliability_rating",
+                    "status": "OK",
+                    "actualValue": "1",
+                    "errorThreshold": "1"
+                  },
+                  {
+                    "metricKey": "new_security_rating",
+                    "status": "OK",
+                    "actualValue": "1",
+                    "errorThreshold": "1"
+                  },
+                  {
+                    "metricKey": "new_maintainability_rating",
+                    "status": "OK",
+                    "actualValue": "1",
+                    "errorThreshold": "1"
+                  },
+                  {
+                    "metricKey": "new_coverage",
+                    "status": "OK",
+                    "actualValue": "98.3",
+                    "errorThreshold": "80"
+                  },
+                  {
+                    "metricKey": "new_duplicated_lines_density",
+                    "status": "OK",
+                    "actualValue": "0.0",
+                    "errorThreshold": "3"
+                  },
+                  {
+                    "metricKey": "new_security_hotspots_reviewed",
+                    "status": "OK",
+                    "actualValue": "100.0",
+                    "errorThreshold": "100"
+                  }
+                ]
+              },
+              "metadata": {
+                "durationMs": 642
+              }
+            }
+          ],
+          "learningItems": 3,
+          "memoriesWritten": 0
+        },
+        "finalize": {
+          "id": "tool_call_1a57121e-8117-4221-8cfe-8d496512f4b0",
+          "name": "finalize_cycle",
+          "ok": true,
+          "content": {
+            "cycleId": "cycle-013",
+            "finishedAt": "2026-12-21T10:06:39.945Z",
+            "status": "merged",
+            "commit": "3c77b78387574f0e7419be738aa08f11ddcd8f75",
+            "branch": "nightshift/cycle-013",
+            "commitMessage": "fix(flaky): stabilize cache: starts empty, date: labels a UTC instant with its UTC calendar date [nightshift cycle-013]",
+            "testsFixed": [
+              "cache: starts empty",
+              "date: labels a UTC instant with its UTC calendar date"
+            ],
+            "gateStatus": "OK"
+          },
+          "metadata": {
+            "durationMs": 47
+          }
+        },
+        "final": {
+          "cycleId": "cycle-013",
+          "finishedAt": "2026-12-21T10:06:39.945Z",
+          "status": "merged",
+          "commit": "3c77b78387574f0e7419be738aa08f11ddcd8f75",
+          "branch": "nightshift/cycle-013",
+          "commitMessage": "fix(flaky): stabilize cache: starts empty, date: labels a UTC instant with its UTC calendar date [nightshift cycle-013]",
+          "testsFixed": [
+            "cache: starts empty",
+            "date: labels a UTC instant with its UTC calendar date"
+          ],
+          "gateStatus": "OK"
+        }
+      },
+      "steps": [
+        {
+          "nodeId": "input",
+          "kind": "input",
+          "status": "succeeded",
+          "superstep": 0,
+          "startedAt": "2026-12-21T10:06:12.877Z",
+          "endedAt": "2026-12-21T10:06:12.880Z",
+          "input": {
+            "cycleId": "cycle-013",
+            "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+            "probeRounds": 3,
+            "seeds": [
+              17,
+              41,
+              65
+            ],
+            "timezones": [
+              "UTC",
+              "Pacific/Kiritimati",
+              "America/Los_Angeles"
+            ]
+          },
+          "output": {
+            "cycleId": "cycle-013",
+            "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+            "probeRounds": 3,
+            "seeds": [
+              17,
+              41,
+              65
+            ],
+            "timezones": [
+              "UTC",
+              "Pacific/Kiritimati",
+              "America/Los_Angeles"
+            ]
+          }
+        },
+        {
+          "nodeId": "probe_1",
+          "kind": "tool",
+          "status": "succeeded",
+          "superstep": 1,
+          "startedAt": "2026-12-21T10:06:12.883Z",
+          "endedAt": "2026-12-21T10:06:12.934Z",
+          "input": {
+            "cycleId": "cycle-013",
+            "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+            "probeRounds": 3,
+            "seeds": [
+              17,
+              41,
+              65
+            ],
+            "timezones": [
+              "UTC",
+              "Pacific/Kiritimati",
+              "America/Los_Angeles"
+            ]
+          },
+          "output": {
+            "id": "tool_call_821db7d2-c860-4e79-a4e2-873b7be57fb7",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 1,
+              "seed": 17,
+              "timezone": "UTC",
+              "ok": true,
+              "passed": 5,
+              "failed": 0,
+              "tests": [
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": true
+                },
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": true
+                },
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 47
+            }
+          },
+          "toolResult": {
+            "id": "tool_call_821db7d2-c860-4e79-a4e2-873b7be57fb7",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 1,
+              "seed": 17,
+              "timezone": "UTC",
+              "ok": true,
+              "passed": 5,
+              "failed": 0,
+              "tests": [
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": true
+                },
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": true
+                },
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 47
+            }
+          }
+        },
+        {
+          "nodeId": "probe_2",
+          "kind": "tool",
+          "status": "succeeded",
+          "superstep": 2,
+          "startedAt": "2026-12-21T10:06:12.935Z",
+          "endedAt": "2026-12-21T10:06:12.986Z",
+          "input": {
+            "id": "tool_call_821db7d2-c860-4e79-a4e2-873b7be57fb7",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 1,
+              "seed": 17,
+              "timezone": "UTC",
+              "ok": true,
+              "passed": 5,
+              "failed": 0,
+              "tests": [
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": true
+                },
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": true
+                },
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 47
+            }
+          },
+          "output": {
+            "id": "tool_call_da9a5f14-6b7c-493f-92f6-75a5716a43ad",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 2,
+              "seed": 41,
+              "timezone": "Pacific/Kiritimati",
+              "ok": true,
+              "passed": 3,
+              "failed": 2,
+              "tests": [
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": false,
+                  "error": "cache should be empty before this test runs\n\n1 !== 0\n"
+                },
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": false,
+                  "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2026-12-18'\n- '2026-12-17'\n            ^\n"
+                },
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 49
+            }
+          },
+          "toolResult": {
+            "id": "tool_call_da9a5f14-6b7c-493f-92f6-75a5716a43ad",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 2,
+              "seed": 41,
+              "timezone": "Pacific/Kiritimati",
+              "ok": true,
+              "passed": 3,
+              "failed": 2,
+              "tests": [
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": false,
+                  "error": "cache should be empty before this test runs\n\n1 !== 0\n"
+                },
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": false,
+                  "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2026-12-18'\n- '2026-12-17'\n            ^\n"
+                },
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 49
+            }
+          }
+        },
+        {
+          "nodeId": "probe_3",
+          "kind": "tool",
+          "status": "succeeded",
+          "superstep": 3,
+          "startedAt": "2026-12-21T10:06:12.987Z",
+          "endedAt": "2026-12-21T10:06:13.036Z",
+          "input": {
+            "id": "tool_call_da9a5f14-6b7c-493f-92f6-75a5716a43ad",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 2,
+              "seed": 41,
+              "timezone": "Pacific/Kiritimati",
+              "ok": true,
+              "passed": 3,
+              "failed": 2,
+              "tests": [
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": false,
+                  "error": "cache should be empty before this test runs\n\n1 !== 0\n"
+                },
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": false,
+                  "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2026-12-18'\n- '2026-12-17'\n            ^\n"
+                },
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 49
+            }
+          },
+          "output": {
+            "id": "tool_call_fd3140ae-2264-4d70-bec0-2f22181b1b1c",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 3,
+              "seed": 65,
+              "timezone": "America/Los_Angeles",
+              "ok": true,
+              "passed": 5,
+              "failed": 0,
+              "tests": [
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                },
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": true
+                },
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 48
+            }
+          },
+          "toolResult": {
+            "id": "tool_call_fd3140ae-2264-4d70-bec0-2f22181b1b1c",
+            "name": "run_test_round",
+            "ok": true,
+            "content": {
+              "round": 3,
+              "seed": 65,
+              "timezone": "America/Los_Angeles",
+              "ok": true,
+              "passed": 5,
+              "failed": 0,
+              "tests": [
+                {
+                  "name": "math: clamps values into range",
+                  "passed": true
+                },
+                {
+                  "name": "date: labels a UTC instant with its UTC calendar date",
+                  "passed": true
+                },
+                {
+                  "name": "math: adds two numbers",
+                  "passed": true
+                },
+                {
+                  "name": "cache: starts empty",
+                  "passed": true
+                },
+                {
+                  "name": "cache: stores a user profile",
+                  "passed": true
+                }
+              ],
+              "error": null
+            },
+            "metadata": {
+              "durationMs": 48
+            }
+          }
+        },
+        {
+          "nodeId": "scout",
+          "kind": "agent",
+          "status": "succeeded",
+          "superstep": 4,
+          "startedAt": "2026-12-21T10:06:13.039Z",
+          "endedAt": "2026-12-21T10:06:16.315Z",
+          "input": "Target repository: /home/runner/work/nightshifthack/nightshifthack/.nightshift/target\nProbe results across 3 test-suite rounds (seeded test order and timezone vary per round):\nRound 1: {\"round\":1,\"seed\":17,\"timezone\":\"UTC\",\"ok\":true,\"passed\":5,\"failed\":0,\"tests\":[{\"name\":\"date: labels a UTC instant with its UTC calendar date\",\"passed\":true},{\"name\":\"math: clamps values into range\",\"passed\":true},{\"name\":\"cache: starts empty\",\"passed\":true},{\"name\":\"cache: stores a user profile\",\"passed\":true},{\"name\":\"math: adds two numbers\",\"passed\":true}],\"error\":null}\nRound 2: {\"round\":2,\"seed\":41,\"timezone\":\"Pacific/Kiritimati\",\"ok\":true,\"passed\":3,\"failed\":2,\"tests\":[{\"name\":\"cache: stores a user profile\",\"passed\":true},{\"name\":\"math: adds two numbers\",\"passed\":true},{\"name\":\"cache: starts empty\",\"passed\":false,\"error\":\"cache should be empty before this test runs\\n\\n1 !== 0\\n\"},{\"name\":\"date: labels a UTC instant with its UTC calendar date\",\"passed\":false,\"error\":\"Expected values to be strictly equal:\\n+ actual - expected\\n\\n+ '2026-12-18'\\n- '2026-12-17'\\n            ^\\n\"},{\"name\":\"math: clamps values into range\",\"passed\":true}],\"error\":null}\nRound 3: {\"round\":3,\"seed\":65,\"timezone\":\"America/Los_Angeles\",\"ok\":true,\"passed\":5,\"failed\":0,\"tests\":[{\"name\":\"math: clamps values into range\",\"passed\":true},{\"name\":\"date: labels a UTC instant with its UTC calendar date\",\"passed\":true},{\"name\":\"math: adds two numbers\",\"passed\":true},{\"name\":\"cache: starts empty\",\"passed\":true},{\"name\":\"cache: stores a user profile\",\"passed\":true}],\"error\":null}\nClassify every test as flaky, alwaysFailing, or stable, then call record_triage exactly once with the classification and a short brief for the Fixer. Finish with a one-line summary.",
+          "output": {
+            "id": "run_89225040-c1d1-4405-acf4-b00a43568d4f",
+            "agentId": "scout",
+            "sessionId": "session_40c5de7b-2f24-45e0-865b-41c1caca13fa",
+            "traceId": "trace_90cef2f3-46a4-4405-9587-024573e2061d",
+            "content": "Flaky tests found: \"cache: starts empty\" (order-dependent cache leakage) and \"date: labels a UTC instant with its UTC calendar date\" (timezone-dependent date computation); no always-failing tests, the other three are stable.",
+            "toolResults": [
+              {
+                "id": "call-444064d0-a575-4f60-b2ec-300c8074d28f",
+                "name": "record_triage",
+                "ok": true,
+                "content": {
+                  "recorded": true,
+                  "flaky": [
+                    "cache: starts empty",
+                    "date: labels a UTC instant with its UTC calendar date"
+                  ],
+                  "alwaysFailing": [],
+                  "stable": [
+                    "cache: stores a user profile",
+                    "math: adds two numbers",
+                    "math: clamps values into range"
+                  ]
+                },
+                "metadata": {
+                  "durationMs": 1
+                }
+              }
+            ],
+            "learningItems": 1,
+            "memoriesWritten": 0
+          },
+          "runtimeRunId": "run_89225040-c1d1-4405-acf4-b00a43568d4f",
+          "runtimeTraceId": "trace_90cef2f3-46a4-4405-9587-024573e2061d"
+        },
+        {
+          "nodeId": "fixer",
+          "kind": "agent",
+          "status": "succeeded",
+          "superstep": 5,
+          "startedAt": "2026-12-21T10:06:16.317Z",
+          "endedAt": "2026-12-21T10:06:39.940Z",
+          "input": "Triage from the Scout:\nFlaky tests found: \"cache: starts empty\" (order-dependent cache leakage) and \"date: labels a UTC instant with its UTC calendar date\" (timezone-dependent date computation); no always-failing tests, the other three are stable.\n\nFollow your runbook: if there are flaky tests, call tirion_fix, then verify_fix if Tirion succeeded, then check_sonar_gate if verification passed. Never edit files yourself and never claim the change is merged; the finalize guard merges only when verification passed and the quality gate is OK.",
+          "output": {
+            "id": "run_f75c7e95-29a0-4666-9ceb-db97505f82b4",
+            "agentId": "fixer",
+            "sessionId": "session_1f26f8b7-a869-4db8-b46f-4487e0b51669",
+            "traceId": "trace_39ad328d-f30d-40eb-a3f2-5b3eb12a3846",
+            "content": "Night Shift Fixer summary:\n\n- **Triage:** 2 flaky tests (\"cache: starts empty\" — order-dependent cache leakage; \"date: labels a UTC instant with its UTC calendar date\" — timezone-dependent date computation). No always-failing tests.\n- **Fix (Tirion, ok=true):** `src/date-label.js` now derives the calendar date via `getUTCFullYear()`/`getUTCMonth()`/`getUTCDate()`, and `tests/cache.test.mjs` clears `profileCache` in a `finally` block after the profile-storage test. Assertions were not weakened and the other three tests were untouched.\n- **Verification (verify_fix, ok=true):** 3 rounds with fresh seeds and timezones — 0 failures.\n- **Quality gate (check_sonar_gate):** status **OK** — all conditions pass (reliability/security/maintainability rating 1, coverage 98.3% ≥ 80, duplication 0.0% ≤ 3, hotspots reviewed 100%).\n\nBoth preconditions for merging (verification passed + quality gate OK) are met, so the deterministic finalize guard is clear to merge. I am not claiming the change is merged — that decision and action belong solely to the guard.",
+            "toolResults": [
+              {
+                "id": "call-128b055a-c86c-40da-b814-b95f31b7b520",
+                "name": "tirion_fix",
+                "ok": true,
+                "content": {
+                  "ok": true,
+                  "exitCode": 0,
+                  "error": null,
+                  "timedOut": false,
+                  "durationMs": 16901,
+                  "summary": "Fixed both root causes with minimal edits: `src/date-label.js` now formats UTC calendar dates using `getUTCFullYear()`/`getUTCMonth()`/`getUTCDate()`, making it timezone-independent, and `tests/cache.test.mjs` now clears `profileCache` in a `finally` block after the profile-storage test so the empty-cache assertion is order-independent without weakening assertions. Verified across multiple seeds and timezones (UTC, Pacific/Kiritimati, America/Los_Angeles) and `npm test` passes all 5 tests."
+                },
+                "metadata": {
+                  "durationMs": 16919
+                }
+              },
+              {
+                "id": "call-bd13432d-29eb-4d5e-b343-575088ecdffe",
+                "name": "verify_fix",
+                "ok": true,
+                "content": {
+                  "ok": true,
+                  "failures": [],
+                  "roundsRun": 3
+                },
+                "metadata": {
+                  "durationMs": 111
+                }
+              },
+              {
+                "id": "call-a83a597b-887e-44f5-8abb-10e1a8ee2160",
+                "name": "check_sonar_gate",
+                "ok": true,
+                "content": {
+                  "status": "OK",
+                  "reason": null,
+                  "conditions": [
+                    {
+                      "metricKey": "new_reliability_rating",
+                      "status": "OK",
+                      "actualValue": "1",
+                      "errorThreshold": "1"
+                    },
+                    {
+                      "metricKey": "new_security_rating",
+                      "status": "OK",
+                      "actualValue": "1",
+                      "errorThreshold": "1"
+                    },
+                    {
+                      "metricKey": "new_maintainability_rating",
+                      "status": "OK",
+                      "actualValue": "1",
+                      "errorThreshold": "1"
+                    },
+                    {
+                      "metricKey": "new_coverage",
+                      "status": "OK",
+                      "actualValue": "98.3",
+                      "errorThreshold": "80"
+                    },
+                    {
+                      "metricKey": "new_duplicated_lines_density",
+                      "status": "OK",
+                      "actualValue": "0.0",
+                      "errorThreshold": "3"
+                    },
+                    {
+                      "metricKey": "new_security_hotspots_reviewed",
+                      "status": "OK",
+                      "actualValue": "100.0",
+                      "errorThreshold": "100"
+                    }
+                  ]
+                },
+                "metadata": {
+                  "durationMs": 642
+                }
+              }
+            ],
+            "learningItems": 3,
+            "memoriesWritten": 0
+          },
+          "runtimeRunId": "run_f75c7e95-29a0-4666-9ceb-db97505f82b4",
+          "runtimeTraceId": "trace_39ad328d-f30d-40eb-a3f2-5b3eb12a3846"
+        },
+        {
+          "nodeId": "finalize",
+          "kind": "tool",
+          "status": "succeeded",
+          "superstep": 6,
+          "startedAt": "2026-12-21T10:06:39.944Z",
+          "endedAt": "2026-12-21T10:06:39.992Z",
+          "input": {
+            "id": "run_f75c7e95-29a0-4666-9ceb-db97505f82b4",
+            "agentId": "fixer",
+            "sessionId": "session_1f26f8b7-a869-4db8-b46f-4487e0b51669",
+            "traceId": "trace_39ad328d-f30d-40eb-a3f2-5b3eb12a3846",
+            "content": "Night Shift Fixer summary:\n\n- **Triage:** 2 flaky tests (\"cache: starts empty\" — order-dependent cache leakage; \"date: labels a UTC instant with its UTC calendar date\" — timezone-dependent date computation). No always-failing tests.\n- **Fix (Tirion, ok=true):** `src/date-label.js` now derives the calendar date via `getUTCFullYear()`/`getUTCMonth()`/`getUTCDate()`, and `tests/cache.test.mjs` clears `profileCache` in a `finally` block after the profile-storage test. Assertions were not weakened and the other three tests were untouched.\n- **Verification (verify_fix, ok=true):** 3 rounds with fresh seeds and timezones — 0 failures.\n- **Quality gate (check_sonar_gate):** status **OK** — all conditions pass (reliability/security/maintainability rating 1, coverage 98.3% ≥ 80, duplication 0.0% ≤ 3, hotspots reviewed 100%).\n\nBoth preconditions for merging (verification passed + quality gate OK) are met, so the deterministic finalize guard is clear to merge. I am not claiming the change is merged — that decision and action belong solely to the guard.",
+            "toolResults": [
+              {
+                "id": "call-128b055a-c86c-40da-b814-b95f31b7b520",
+                "name": "tirion_fix",
+                "ok": true,
+                "content": {
+                  "ok": true,
+                  "exitCode": 0,
+                  "error": null,
+                  "timedOut": false,
+                  "durationMs": 16901,
+                  "summary": "Fixed both root causes with minimal edits: `src/date-label.js` now formats UTC calendar dates using `getUTCFullYear()`/`getUTCMonth()`/`getUTCDate()`, making it timezone-independent, and `tests/cache.test.mjs` now clears `profileCache` in a `finally` block after the profile-storage test so the empty-cache assertion is order-independent without weakening assertions. Verified across multiple seeds and timezones (UTC, Pacific/Kiritimati, America/Los_Angeles) and `npm test` passes all 5 tests."
+                },
+                "metadata": {
+                  "durationMs": 16919
+                }
+              },
+              {
+                "id": "call-bd13432d-29eb-4d5e-b343-575088ecdffe",
+                "name": "verify_fix",
+                "ok": true,
+                "content": {
+                  "ok": true,
+                  "failures": [],
+                  "roundsRun": 3
+                },
+                "metadata": {
+                  "durationMs": 111
+                }
+              },
+              {
+                "id": "call-a83a597b-887e-44f5-8abb-10e1a8ee2160",
+                "name": "check_sonar_gate",
+                "ok": true,
+                "content": {
+                  "status": "OK",
+                  "reason": null,
+                  "conditions": [
+                    {
+                      "metricKey": "new_reliability_rating",
+                      "status": "OK",
+                      "actualValue": "1",
+                      "errorThreshold": "1"
+                    },
+                    {
+                      "metricKey": "new_security_rating",
+                      "status": "OK",
+                      "actualValue": "1",
+                      "errorThreshold": "1"
+                    },
+                    {
+                      "metricKey": "new_maintainability_rating",
+                      "status": "OK",
+                      "actualValue": "1",
+                      "errorThreshold": "1"
+                    },
+                    {
+                      "metricKey": "new_coverage",
+                      "status": "OK",
+                      "actualValue": "98.3",
+                      "errorThreshold": "80"
+                    },
+                    {
+                      "metricKey": "new_duplicated_lines_density",
+                      "status": "OK",
+                      "actualValue": "0.0",
+                      "errorThreshold": "3"
+                    },
+                    {
+                      "metricKey": "new_security_hotspots_reviewed",
+                      "status": "OK",
+                      "actualValue": "100.0",
+                      "errorThreshold": "100"
+                    }
+                  ]
+                },
+                "metadata": {
+                  "durationMs": 642
+                }
+              }
+            ],
+            "learningItems": 3,
+            "memoriesWritten": 0
+          },
+          "output": {
+            "id": "tool_call_1a57121e-8117-4221-8cfe-8d496512f4b0",
+            "name": "finalize_cycle",
+            "ok": true,
+            "content": {
+              "cycleId": "cycle-013",
+              "finishedAt": "2026-12-21T10:06:39.945Z",
+              "status": "merged",
+              "commit": "3c77b78387574f0e7419be738aa08f11ddcd8f75",
+              "branch": "nightshift/cycle-013",
+              "commitMessage": "fix(flaky): stabilize cache: starts empty, date: labels a UTC instant with its UTC calendar date [nightshift cycle-013]",
+              "testsFixed": [
+                "cache: starts empty",
+                "date: labels a UTC instant with its UTC calendar date"
+              ],
+              "gateStatus": "OK"
+            },
+            "metadata": {
+              "durationMs": 47
+            }
+          },
+          "toolResult": {
+            "id": "tool_call_1a57121e-8117-4221-8cfe-8d496512f4b0",
+            "name": "finalize_cycle",
+            "ok": true,
+            "content": {
+              "cycleId": "cycle-013",
+              "finishedAt": "2026-12-21T10:06:39.945Z",
+              "status": "merged",
+              "commit": "3c77b78387574f0e7419be738aa08f11ddcd8f75",
+              "branch": "nightshift/cycle-013",
+              "commitMessage": "fix(flaky): stabilize cache: starts empty, date: labels a UTC instant with its UTC calendar date [nightshift cycle-013]",
+              "testsFixed": [
+                "cache: starts empty",
+                "date: labels a UTC instant with its UTC calendar date"
+              ],
+              "gateStatus": "OK"
+            },
+            "metadata": {
+              "durationMs": 47
+            }
+          }
+        },
+        {
+          "nodeId": "final",
+          "kind": "output",
+          "status": "succeeded",
+          "superstep": 7,
+          "startedAt": "2026-12-21T10:06:39.993Z",
+          "endedAt": "2026-12-21T10:06:39.994Z",
+          "input": {
+            "cycleId": "cycle-013",
+            "finishedAt": "2026-12-21T10:06:39.945Z",
+            "status": "merged",
+            "commit": "3c77b78387574f0e7419be738aa08f11ddcd8f75",
+            "branch": "nightshift/cycle-013",
+            "commitMessage": "fix(flaky): stabilize cache: starts empty, date: labels a UTC instant with its UTC calendar date [nightshift cycle-013]",
+            "testsFixed": [
+              "cache: starts empty",
+              "date: labels a UTC instant with its UTC calendar date"
+            ],
+            "gateStatus": "OK"
+          },
+          "output": {
+            "cycleId": "cycle-013",
+            "finishedAt": "2026-12-21T10:06:39.945Z",
+            "status": "merged",
+            "commit": "3c77b78387574f0e7419be738aa08f11ddcd8f75",
+            "branch": "nightshift/cycle-013",
+            "commitMessage": "fix(flaky): stabilize cache: starts empty, date: labels a UTC instant with its UTC calendar date [nightshift cycle-013]",
+            "testsFixed": [
+              "cache: starts empty",
+              "date: labels a UTC instant with its UTC calendar date"
+            ],
+            "gateStatus": "OK"
+          }
+        }
+      ]
+    },
+    "graphFingerprint": "9d4aa52e278e606def2b21a2b947d3857e6b7f707e46fc198c7728c460752e1d"
+  }
+}

@@ -1,0 +1,42 @@
+diff --git a/src/date-label.js b/src/date-label.js
+index 0b33b08..897a87c 100644
+--- a/src/date-label.js
++++ b/src/date-label.js
+@@ -1,9 +1,8 @@
+-// BUG (timezone-dependent): formats the calendar date in the machine's local timezone.
+-// In UTC (or UTC-negative zones) 2026-12-17T23:30Z is still the 17th, but in UTC+14 it is the 18th.
++// Formats the calendar date of a UTC instant using UTC getters, independent of local timezone.
+ export function formatDateLabel(isoString) {
+   const date = new Date(isoString);
+-  const year = date.getFullYear();
+-  const month = String(date.getMonth() + 1).padStart(2, "0");
+-  const day = String(date.getDate()).padStart(2, "0");
++  const year = date.getUTCFullYear();
++  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
++  const day = String(date.getUTCDate()).padStart(2, "0");
+   return `${year}-${month}-${day}`;
+ }
+diff --git a/tests/cache.test.mjs b/tests/cache.test.mjs
+index 87f56e7..552c52e 100644
+--- a/tests/cache.test.mjs
++++ b/tests/cache.test.mjs
+@@ -5,13 +5,15 @@ export default [
+   {
+     name: "cache: stores a user profile",
+     run() {
+-      profileCache.set("42", { name: "Ada" });
+-      assert.equal(profileCache.get("42").name, "Ada");
++      try {
++        profileCache.set("42", { name: "Ada" });
++        assert.equal(profileCache.get("42").name, "Ada");
++      } finally {
++        profileCache.clear();
++      }
+     }
+   },
+   {
+-    // BUG (order-dependent): assumes a fresh process, but "stores a user profile" leaves an entry
+-    // behind when it runs earlier in the shuffled order.
+     name: "cache: starts empty",
+     run() {
+       assert.equal(profileCache.size, 0, "cache should be empty before this test runs");
