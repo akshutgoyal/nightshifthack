@@ -1,0 +1,38 @@
+{
+  "cycleId": "cycle-001",
+  "flaky": [
+    "cache: starts empty",
+    "date: labels a UTC instant with its UTC calendar date"
+  ],
+  "alwaysFailing": [],
+  "stable": [
+    "cache: stores a user profile",
+    "math: adds two numbers",
+    "math: clamps values into range"
+  ],
+  "brief": "Make the date test timezone-independent by formatting the instant with UTC getters (e.g. toISOString/getUTCDate) instead of local time, and isolate cache state so \"cache: starts empty\" resets/clears the cache in beforeEach rather than assuming it runs first.",
+  "generatedAt": "2026-12-21T07:05:37.120Z",
+  "rounds": [
+    {
+      "round": 1,
+      "seed": 17,
+      "timezone": "UTC",
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "round": 2,
+      "seed": 41,
+      "timezone": "Pacific/Kiritimati",
+      "passed": 3,
+      "failed": 2
+    },
+    {
+      "round": 3,
+      "seed": 65,
+      "timezone": "America/Los_Angeles",
+      "passed": 5,
+      "failed": 0
+    }
+  ]
+}

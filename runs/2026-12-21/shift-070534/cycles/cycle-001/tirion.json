@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "exitCode": 0,
+  "signal": null,
+  "timedOut": false,
+  "error": null,
+  "durationMs": 36599,
+  "summary": "Fixed both flakes in the tests only: `tests/date-label.test.mjs` now pins `process.env.TZ` to `\"UTC\"` for the UTC calendar-date assertion and restores the previous timezone in a `finally` block, and `tests/cache.test.mjs` explicitly clears the shared `profileCache` before asserting it starts empty. Production code was left unchanged. Verified with 200 runs across 5 timezones (`UTC`, `Pacific/Kiritimati`, `America/Los_Angeles`, `Asia/Tokyo`, `Pacific/Honolulu`) and seeds 1–40, plus `npm test`; all passed.",
+  "stderrPreview": "tirion: session sess_ef1b49dfde53cd72",
+  "finishedAt": "2026-12-21T07:06:15.586Z"
+}

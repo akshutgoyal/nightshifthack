@@ -1,0 +1,33 @@
+{
+  "round": 2,
+  "seed": 41,
+  "timezone": "Pacific/Kiritimati",
+  "ok": true,
+  "passed": 3,
+  "failed": 2,
+  "tests": [
+    {
+      "name": "cache: stores a user profile",
+      "passed": true
+    },
+    {
+      "name": "math: adds two numbers",
+      "passed": true
+    },
+    {
+      "name": "cache: starts empty",
+      "passed": false,
+      "error": "cache should be empty before this test runs\n\n1 !== 0\n"
+    },
+    {
+      "name": "date: labels a UTC instant with its UTC calendar date",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2026-12-18'\n- '2026-12-17'\n            ^\n"
+    },
+    {
+      "name": "math: clamps values into range",
+      "passed": true
+    }
+  ],
+  "error": null
+}

@@ -1,0 +1,12 @@
+{
+  "shiftId": "shift-2026-12-21-070534",
+  "shiftDir": "/home/runner/work/nightshifthack/nightshifthack/runs/2026-12-21/shift-070534",
+  "status": "running",
+  "startedAt": "2026-12-21T07:05:34.386Z",
+  "endsAt": "2026-12-21T13:05:34.386Z",
+  "hours": 6,
+  "intervalMinutes": 15,
+  "probeRounds": 3,
+  "cyclesCompleted": 12,
+  "updatedAt": "2026-12-21T09:52:01.358Z"
+}

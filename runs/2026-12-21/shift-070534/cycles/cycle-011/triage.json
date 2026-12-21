@@ -1,0 +1,37 @@
+{
+  "cycleId": "cycle-011",
+  "flaky": [],
+  "alwaysFailing": [],
+  "stable": [
+    "cache: starts empty",
+    "cache: stores a user profile",
+    "date: labels a UTC instant with its UTC calendar date",
+    "math: adds two numbers",
+    "math: clamps values into range"
+  ],
+  "brief": "No failures observed across 3 seeded rounds and 3 timezones; no fix needed.",
+  "generatedAt": "2026-12-21T09:36:54.990Z",
+  "rounds": [
+    {
+      "round": 1,
+      "seed": 17,
+      "timezone": "UTC",
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "round": 2,
+      "seed": 41,
+      "timezone": "Pacific/Kiritimati",
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "round": 3,
+      "seed": 65,
+      "timezone": "America/Los_Angeles",
+      "passed": 5,
+      "failed": 0
+    }
+  ]
+}

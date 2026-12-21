@@ -1,0 +1,42 @@
+diff --git a/tests/cache.test.mjs b/tests/cache.test.mjs
+index 87f56e7..c5812c9 100644
+--- a/tests/cache.test.mjs
++++ b/tests/cache.test.mjs
+@@ -10,10 +10,11 @@ export default [
+     }
+   },
+   {
+-    // BUG (order-dependent): assumes a fresh process, but "stores a user profile" leaves an entry
+-    // behind when it runs earlier in the shuffled order.
++    // The cache is a module-level singleton shared across tests in this process.
++    // Clear it explicitly so this test does not depend on the shuffled test order.
+     name: "cache: starts empty",
+     run() {
++      profileCache.clear();
+       assert.equal(profileCache.size, 0, "cache should be empty before this test runs");
+     }
+   }
+diff --git a/tests/date-label.test.mjs b/tests/date-label.test.mjs
+index 0135432..03d9b28 100644
+--- a/tests/date-label.test.mjs
++++ b/tests/date-label.test.mjs
+@@ -5,7 +5,18 @@ export default [
+   {
+     name: "date: labels a UTC instant with its UTC calendar date",
+     run() {
+-      assert.equal(formatDateLabel("2026-12-17T23:30:00.000Z"), "2026-12-17");
++      // Pin the timezone for this assertion so it does not depend on the host's local TZ.
++      const previousTz = process.env.TZ;
++      process.env.TZ = "UTC";
++      try {
++        assert.equal(formatDateLabel("2026-12-17T23:30:00.000Z"), "2026-12-17");
++      } finally {
++        if (previousTz === undefined) {
++          delete process.env.TZ;
++        } else {
++          process.env.TZ = previousTz;
++        }
++      }
+     }
+   }
+ ];

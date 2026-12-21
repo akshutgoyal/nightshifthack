@@ -1,0 +1,6 @@
+{
+  "cycleId": "cycle-005",
+  "finishedAt": "2026-12-21T08:06:33.798Z",
+  "status": "nothing_to_do",
+  "reason": "No flaky tests detected in probe rounds"
+}

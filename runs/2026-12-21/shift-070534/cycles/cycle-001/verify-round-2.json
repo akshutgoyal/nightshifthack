@@ -1,0 +1,31 @@
+{
+  "round": 2,
+  "seed": 131,
+  "timezone": "Pacific/Kiritimati",
+  "ok": true,
+  "passed": 5,
+  "failed": 0,
+  "tests": [
+    {
+      "name": "cache: starts empty",
+      "passed": true
+    },
+    {
+      "name": "date: labels a UTC instant with its UTC calendar date",
+      "passed": true
+    },
+    {
+      "name": "math: clamps values into range",
+      "passed": true
+    },
+    {
+      "name": "math: adds two numbers",
+      "passed": true
+    },
+    {
+      "name": "cache: stores a user profile",
+      "passed": true
+    }
+  ],
+  "error": null
+}

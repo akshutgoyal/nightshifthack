@@ -1,0 +1,80 @@
+{
+  "cycleId": "cycle-001",
+  "cycleIndex": 1,
+  "runDir": "/home/runner/work/nightshifthack/nightshifthack/runs/2026-12-21/shift-070534/cycles/cycle-001",
+  "logDir": "/home/runner/work/nightshifthack/nightshifthack/runs/2026-12-21/shift-070534",
+  "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+  "status": "completed",
+  "startedAt": "2026-12-21T07:05:34.427Z",
+  "input": {
+    "cycleId": "cycle-001",
+    "targetDir": "/home/runner/work/nightshifthack/nightshifthack/.nightshift/target",
+    "probeRounds": 3,
+    "seeds": [
+      17,
+      41,
+      65
+    ],
+    "timezones": [
+      "UTC",
+      "Pacific/Kiritimati",
+      "America/Los_Angeles"
+    ]
+  },
+  "finishedAt": "2026-12-21T07:06:19.115Z",
+  "outcome": {
+    "cycleId": "cycle-001",
+    "finishedAt": "2026-12-21T07:06:19.063Z",
+    "status": "merged",
+    "commit": "7b5cdb0ec67e9876f20f49a355ee490104b0ccd2",
+    "branch": "nightshift/cycle-001",
+    "commitMessage": "fix(flaky): stabilize cache: starts empty, date: labels a UTC instant with its UTC calendar date [nightshift cycle-001]",
+    "testsFixed": [
+      "cache: starts empty",
+      "date: labels a UTC instant with its UTC calendar date"
+    ],
+    "gateStatus": "OK"
+  },
+  "steps": [
+    {
+      "nodeId": "input",
+      "kind": "input",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "probe_1",
+      "kind": "tool",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "probe_2",
+      "kind": "tool",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "probe_3",
+      "kind": "tool",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "scout",
+      "kind": "agent",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "fixer",
+      "kind": "agent",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "finalize",
+      "kind": "tool",
+      "status": "succeeded"
+    },
+    {
+      "nodeId": "final",
+      "kind": "output",
+      "status": "succeeded"
+    }
+  ]
+}
