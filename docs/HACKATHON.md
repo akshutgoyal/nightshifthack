@@ -104,7 +104,7 @@ Other official ideas (if you pivot or extend): tech debt night crew, dependency 
 
 ### Still required (external accounts / time / recording)
 
-- [ ] **6-hour unattended shift (running in GitHub Actions):** workflow **Night Shift 6-hour run** (`.github/workflows/nightshift-6h.yml`, two 3h jobs) started 2026-12-20 23:28 IST, ends ~05:30 IST 2026-12-21; runs live agents + real Tirion against the real gate and pushes `runs/<date>/shift-*/` (logs + morning reports) back to `main` when done — laptop can be off
+- [ ] **6-hour unattended shift (running in GitHub Actions):** workflow **Night Shift 6-hour run** re-dispatched 2026-12-21 12:35 IST (run `50748185689`), expected finish ~18:40 IST Dec 21; runs live agents + real Tirion against the real gate and pushes `runs/<date>/shift-*/` (logs + morning reports) back to `main` — laptop can be off. (First attempt's job 2 checked out the dispatch SHA and timed out; fixed in `8e585e6`.)
 - [ ] After it finishes, run `npm run preflight` — should be **READY** (only optional target-repo warning); verify the auto-pushed run log commit and CI on GitHub
 - [ ] **Demo video** ≤ 3:00 following [DEMO.md](DEMO.md): Tirion building, SonarQube gate passing, agents at work, 6h log, HTML morning report, pull-the-plug test (`npm run demo:crash -- --live` against the real gate)
 - [ ] **Best Morning Report bonus** shown in demo (HTML dashboard + optionally Slack/Discord webhook `MORNING_REPORT_WEBHOOK_URL`)
