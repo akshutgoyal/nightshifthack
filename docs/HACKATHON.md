@@ -104,8 +104,8 @@ Other official ideas (if you pivot or extend): tech debt night crew, dependency 
 
 ### Still required (external accounts / time / recording)
 
-- [ ] **6-hour unattended shift (running in GitHub Actions):** workflow **Night Shift 6-hour run** re-dispatched 2026-12-21 12:35 IST (run `50748185689`), expected finish ~18:40 IST Dec 21; runs live agents + real Tirion against the real gate and pushes `runs/<date>/shift-*/` (logs + morning reports) back to `main` — laptop can be off. (First attempt's job 2 checked out the dispatch SHA and timed out; fixed in `8e585e6`.)
-- [ ] After it finishes, run `npm run preflight` — should be **READY** (only optional target-repo warning); verify the auto-pushed run log commit and CI on GitHub
+- [x] **6-hour unattended shift completed** on GitHub Actions (run `50748185689`, 6h00m36s, finished 18:35 IST 2026-12-21): 24 cycles, 2 flake fixes merged after real SonarQube gate OK, 22 quiet cycles; log + `morning-report.md` + `morning-report.html` pushed to `main` in `runs/2026-12-21/shift-070534/` (`fe7f8ae`)
+- [x] `npm run preflight` → **READY** (7 pass, 0 fail, 1 optional target-repo warning); latest CI + SonarQube gate green
 - [ ] **Demo video** ≤ 3:00 following [DEMO.md](DEMO.md): Tirion building, SonarQube gate passing, agents at work, 6h log, HTML morning report, pull-the-plug test (`npm run demo:crash -- --live` against the real gate)
 - [ ] **Best Morning Report bonus** shown in demo (HTML dashboard + optionally Slack/Discord webhook `MORNING_REPORT_WEBHOOK_URL`)
 - [ ] **Star `future-agi/omega`** on GitHub (bonus draw)

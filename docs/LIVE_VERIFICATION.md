@@ -87,7 +87,7 @@ Observed: `shift.started` mode `openai-compatible:deepseek/deepseek-v4.1-flash`;
   - CI hardening: pinned all GitHub Actions to full commit SHAs, `npm ci --ignore-scripts`, added `workflow_dispatch`.
 - Result: **Quality gate OK on `main`; 0 bugs, 0 vulnerabilities, 0 code smells; coverage 95.9%; maintainability/reliability/security ratings 1.0 (A)**. `npm run preflight` shows SonarQube ✅.
 - Model switch for the overnight run: Command Code API credits ran out (`insufficient credits`) and Gemini free tier allows only 20 requests/day per model, so local `.env` now uses OpenRouter `deepseek/deepseek-v4.1-flash-1214` (cheap paid model, tools supported, ~$0.034/M input) with Tirion's stored `openrouter` profile on the same model. A live cycle with this setup merged against the real SonarQube gate (`8051e3c3`).
-- **6-hour shift started 2026-12-20 23:36 IST** (`runs/2026-12-20/shift-173650/`, ends 05:06 IST 2026-12-21). Cycle 1 merged after the real gate returned OK (`b266803d`); wrapper auto-commits and pushes the run log when it finishes.
+- The initial local shift was stopped when it moved to GitHub Actions and its partial local folder was removed.
 
 ## 6. Cloud 6-hour run on GitHub Actions
 
@@ -95,10 +95,9 @@ Because the laptop cannot stay on overnight, the 6-hour shift runs on GitHub Act
 
 - **Attempt 1 (run `50659947683`, dispatched 2026-12-20 17:58 UTC):** `first-half` succeeded (12 cycles over 3h: cycle-001 merged after real gate OK, cycles 2–12 `nothing_to_do`) and pushed the partial log (`da9ec3d`). `second-half` checked out the workflow's dispatch SHA (not latest `main`), so it did not see the partial log, started a fresh 6h shift and was cancelled by its 4h job timeout before committing. Partial log folder removed.
 - **Fix (`8e585e6`):** both jobs checkout `ref: main`; `second-half` explicitly runs `git fetch origin main && git checkout -B main origin/main` before resuming.
-- **Attempt 2 (run `50748185689`, dispatched 2026-12-21 12:35 IST):** expected to resume at ~15:35 IST and complete the 6-hour shift around **18:40 IST on 2026-12-21**, pushing the complete log + morning reports to `main`.
+- **Attempt 2 (run `50748185689`, dispatched 2026-12-21 12:35 IST): SUCCEEDED** — 6h00m36s, completed 18:35 IST 2026-12-21. `first-half` ran 12 cycles and pushed the partial log (`a0f338d`); `second-half` resumed the same shift, ran 12 more cycles, generated `morning-report.md` + `morning-report.html`, and pushed the full log (`fe7f8ae`, `runs/2026-12-21/shift-070534/`). 24 cycles total: cycle-001 and cycle-013 each merged after real SonarQube gate OK (job 2 started with a fresh fixture target, so it fixed the fixture once more), 22 quiet `nothing_to_do` cycles. `npm run preflight` → **READY** (7 pass, 0 fail, 1 optional target warning).
 
 ## What is still external / not done
 
-1. **Wait for the GitHub Actions 6-hour workflow (run `50748185689`) to finish** (~18:40 IST, 2026-12-21; check https://github.com/akshutgoyal/nightshifthack/actions/workflows/nightshift-6h.yml). It pushes `runs/<date>/shift-*/` (log, events, per-cycle artifacts, `morning-report.md`, `morning-report.html`). Then `git pull` locally and run `npm run preflight` — it should be READY, and confirm the pushed run-log commit + CI on GitHub.
-2. **Demo video** (≤ 3:00) per [DEMO.md](DEMO.md): Tirion building (docs/tirion-sessions + git log), SonarQube gate passing, live agents at work, 6h log, HTML morning report dashboard, live pull-the-plug test (`npm run demo:crash -- --live`).
-3. **WeMakeDevs registration + submission** before Dec 23, 11:59 PM IST: repo URL, SonarQube project link (`https://sonarcloud.io/project/overview?id=akshutgoyal_nightshifthack`), demo video, feedback form on Tirion & Omega, and (bonus) X/LinkedIn post links; star `future-agi/omega` for the bonus draw; optional `MORNING_REPORT_WEBHOOK_URL` for the morning-report bonus.
+1. **Demo video** (≤ 3:00) per [DEMO.md](DEMO.md): Tirion building (docs/tirion-sessions + git log), SonarQube gate passing, live agents at work, 6h log, HTML morning report dashboard, live pull-the-plug test (`npm run demo:crash -- --live`).
+2. **WeMakeDevs registration + submission** before Dec 23, 11:59 PM IST: repo URL, SonarQube project link (`https://sonarcloud.io/project/overview?id=akshutgoyal_nightshifthack`), demo video, feedback form on Tirion & Omega, and (bonus) X/LinkedIn post links; star `future-agi/omega` for the bonus draw; optional `MORNING_REPORT_WEBHOOK_URL` for the morning-report bonus. Use [SUBMISSION.md](SUBMISSION.md) for copy/drafts.

@@ -8,7 +8,7 @@ Use this for the WeMakeDevs submission form, the demo video description, and the
 - **SonarQube Cloud project:** https://sonarcloud.io/project/overview?id=akshutgoyal_nightshifthack
 - **Hackathon page:** https://www.wemakedevs.org/hackathons/nightshift
 - **Omega (starred for bonus draw):** https://github.com/future-agi/omega
-- **6-hour run log:** `runs/2026-12-20/shift-173650/` (timestamped `nightshift.log`, `events.jsonl`, per-cycle artifacts, `morning-report.md`, `morning-report.html`)
+- **6-hour run log:** `runs/2026-12-21/shift-070534/` (timestamped `nightshift.log`, `events.jsonl`, per-cycle artifacts, `morning-report.md`, `morning-report.html`; GitHub Actions run `50748185689`)
 
 ## Submission fields
 
@@ -73,8 +73,8 @@ Night Shift — Flaky Test Hunter is a durable two-agent crew on Future AGI's Om
 
 ## Final submission checklist
 
-- [ ] 6-hour shift completed and `runs/2026-12-20/shift-173650/` pushed to GitHub
-- [ ] `npm run preflight` → READY (only optional target-repo warning)
+- [x] 6-hour shift completed and `runs/2026-12-21/shift-070534/` pushed to GitHub (`fe7f8ae`)
+- [x] `npm run preflight` → READY (7 pass, 0 fail, 1 optional target warning)
 - [ ] Demo video recorded (≤ 3:00) per `docs/DEMO.md` and uploaded/linked
 - [ ] Feedback form on Tirion & Omega submitted
 - [ ] Registered + submitted on the WeMakeDevs Night Shift page before **Dec 23, 11:59 PM IST**
