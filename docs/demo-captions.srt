@@ -1,0 +1,75 @@
+1
+00:00:00,300 --> 00:00:03,800
+Two Omega agents hunt flaky tests overnight: Scout triages flakes, Fixer repairs them.
+
+2
+00:00:03,900 --> 00:00:07,800
+Every code change goes through Sonar's Tirion. Nothing merges until the SonarQube quality gate is OK.
+
+3
+00:00:08,400 --> 00:00:15,300
+Built with Tirion: real headless sessions implemented the HTML dashboard, SonarQube snapshot and PR mode.
+
+4
+00:00:16,000 --> 00:00:24,200
+docs/tirion-sessions records every prompt, session id, result and commit.
+
+5
+00:00:24,400 --> 00:00:32,500
+At runtime the Fixer hands every code change to tirion --prompt; Tirion edits and verifies the target repo.
+
+6
+00:00:33,200 --> 00:00:36,200
+SonarQube Cloud analyses main on every push through GitHub Actions.
+
+7
+00:00:36,400 --> 00:00:40,700
+Quality gate Passed · 0 issues · 95.9% coverage — the agents read this gate via the Web API.
+
+8
+00:00:40,900 --> 00:00:44,800
+Security rating A, 0 security issues — and merging stays fail-closed if the quality gate is not OK.
+
+9
+00:00:45,300 --> 00:00:52,000
+6-hour unattended run on GitHub Actions: 24 cycles, one every 15 minutes.
+
+10
+00:00:52,200 --> 00:01:00,600
+Two cycles detected flakes → Tirion fixed → verification passed → Sonar gate OK → merged; 22 quiet cycles.
+
+11
+00:01:00,800 --> 00:01:08,300
+Timestamped nightshift.log + morning-report.md / .html saved under runs/.
+
+12
+00:01:08,867 --> 00:01:12,767
+One-page HTML morning report dashboard, generated at the end of the shift.
+
+13
+00:01:12,967 --> 00:01:21,867
+KPI cards · SonarQube Cloud snapshot · honest 'What went wrong' · timeline · Needs you.
+
+14
+00:01:22,533 --> 00:01:29,133
+Pull-the-plug test: start a cycle, then SIGKILL the process mid-job inside the Fixer.
+
+15
+00:01:29,433 --> 00:01:40,333
+Checkpoint saved: probes + Scout done, next step is Fixer (step 6 of 8). Restart resumes from there.
+
+16
+00:01:40,533 --> 00:01:58,633
+Completed probes and Scout are NOT re-run. Real Tirion fixes the repo; verification and Sonar gate pass.
+
+17
+00:01:58,933 --> 00:02:10,433
+Proof: 3 probe rounds, 1 Scout call, 1 workflow.resumed → merged only after the gate returned OK.
+
+18
+00:02:11,200 --> 00:02:14,600
+Built with Tirion · runs on Omega · gated by SonarQube (Best tier).
+
+19
+00:02:14,800 --> 00:02:19,600
+Thanks for watching — repo and SonarQube links are on screen.

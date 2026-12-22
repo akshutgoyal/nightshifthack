@@ -2,6 +2,13 @@
 
 Judging gives 10 points for a clear ≤ 3:00 video that shows **both tools** and the **pull-the-plug test**, and qualification checks look for the repo, SonarQube gate, Omega agents, 6-hour log, crash recovery and demo in the video.
 
+## Recorded demo (ready to submit)
+
+- **Video (2:20, 1366×768, 30 fps, voice-free with burned-in captions):** https://github.com/akshutgoyal/nightshifthack/releases/tag/demo-v1 — direct MP4: https://github.com/akshutgoyal/nightshifthack/releases/download/demo-v1/nightshifthack-demo.mp4
+- **Sidecar captions:** [`docs/demo-captions.srt`](demo-captions.srt)
+- **What it shows:** intro → real Tirion feature sessions/commits + per-cycle `tirion.json` → SonarQube Cloud **Quality gate Passed, 0 issues, 95.9% coverage, rating A** (public page) → 6-hour cloud run `shift-070534` (24 cycles, 2 merged after gate OK, 22 quiet) → HTML morning report dashboard → **live pull-the-plug** `npm run demo:crash -- --live` (SIGKILL mid-Fixer, resume at step 6 of 8, real Tirion fix, verification, real SonarQube gate OK, `[PROOF]` 3 probes / 1 Scout / 1 resume / PASS) → outro with repo + SonarQube links.
+- The recording used only public/committed repo content and public SonarQube page (no `.env`, tokens, or private terminal).
+
 ## Before you hit record
 
 - [ ] `npm run preflight` — every required check ✅ (live model, Tirion auth, SonarQube gate OK, public GitHub remote, completed live ≥6h shift under `runs/`). Target-repo warning is fine.

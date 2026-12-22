@@ -1,6 +1,6 @@
 # Submission pack — Night Shift hackathon
 
-Use this for the WeMakeDevs submission form, the demo video description, and the bonus social posts. Replace `[VIDEO LINK]`, `[X POST LINK]`, `[LINKEDIN POST LINK]` with your actual links before submitting.
+Use this for the WeMakeDevs submission form, the demo video description, and the bonus social posts. Replace `[X POST LINK]` and `[LINKEDIN POST LINK]` with your actual post links before submitting.
 
 ## Links
 
@@ -8,6 +8,7 @@ Use this for the WeMakeDevs submission form, the demo video description, and the
 - **SonarQube Cloud project:** https://sonarcloud.io/project/overview?id=akshutgoyal_nightshifthack
 - **Hackathon page:** https://www.wemakedevs.org/hackathons/nightshift
 - **Omega (starred for bonus draw):** https://github.com/future-agi/omega
+- **Demo video (2:20, captioned, voice-free, 1366×768, 6.5 MB):** [GitHub release `demo-v1`](https://github.com/akshutgoyal/nightshifthack/releases/tag/demo-v1) · direct MP4: https://github.com/akshutgoyal/nightshifthack/releases/download/demo-v1/nightshifthack-demo.mp4 · captions: `docs/demo-captions.srt`
 - **6-hour run log:** `runs/2026-12-21/shift-070534/` (timestamped `nightshift.log`, `events.jsonl`, per-cycle artifacts, `morning-report.md`, `morning-report.html`; GitHub Actions run `50748185689`)
 
 ## Submission fields
@@ -30,7 +31,7 @@ Night Shift — Flaky Test Hunter is a durable two-agent crew on Future AGI's Om
 **Links to submit:**
 - GitHub repo: https://github.com/akshutgoyal/nightshifthack
 - SonarQube Cloud project: https://sonarcloud.io/project/overview?id=akshutgoyal_nightshifthack
-- Demo video: `[VIDEO LINK]`
+- Demo video: https://github.com/akshutgoyal/nightshifthack/releases/download/demo-v1/nightshifthack-demo.mp4
 - Feedback form on Tirion & Omega: submitted separately (required)
 - X post: `[X POST LINK]` (optional bonus)
 - LinkedIn post: `[LINKEDIN POST LINK]` (optional bonus)
@@ -75,7 +76,7 @@ Night Shift — Flaky Test Hunter is a durable two-agent crew on Future AGI's Om
 
 - [x] 6-hour shift completed and `runs/2026-12-21/shift-070534/` pushed to GitHub (`fe7f8ae`)
 - [x] `npm run preflight` → READY (7 pass, 0 fail, 1 optional target warning)
-- [ ] Demo video recorded (≤ 3:00) per `docs/DEMO.md` and uploaded/linked
+- [x] Demo video recorded (**2:20** ≤ 3:00, 1366×768, voice-free with burned-in captions + `docs/demo-captions.srt`) and published: https://github.com/akshutgoyal/nightshifthack/releases/tag/demo-v1
 - [ ] Feedback form on Tirion & Omega submitted
 - [ ] Registered + submitted on the WeMakeDevs Night Shift page before **Dec 23, 11:59 PM IST**
 - [ ] Starred `future-agi/omega`
