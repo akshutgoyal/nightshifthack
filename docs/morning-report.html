@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Night Shift — Morning Report</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --ink: #182032;
+      --muted: #5c6780;
+      --line: #dce2ee;
+      --accent: #3557d6;
+      --accent-soft: #e8edff;
+      --warn: #8a4b00;
+      --warn-bg: #fff1d6;
+      --warn-line: #e0a94a;
+      --ok: #1d6b42;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .report { max-width: 1080px; margin: 0 auto; padding: 32px 20px 48px; }
+    .hero {
+      background: linear-gradient(135deg, #1d2c5e, #3557d6);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 28px 30px;
+      box-shadow: 0 12px 30px rgba(29, 44, 94, 0.18);
+    }
+    .hero .eyebrow {
+      margin: 0 0 6px;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.78;
+    }
+    .hero h1 { margin: 0 0 12px; font-size: 28px; line-height: 1.2; }
+    .shift-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 16px; font-size: 14px; }
+    .shift-meta code, .hero code { background: rgba(255, 255, 255, 0.16); border-radius: 4px; padding: 1px 6px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .badge-live { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+    .badge-dry { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+    .badge-warning { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line); }
+    .badge code { background: rgba(255, 255, 255, 0.16); border-radius: 4px; padding: 1px 5px; }
+    section { margin-top: 26px; }
+    h2 { font-size: 19px; margin: 0 0 12px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 8px rgba(24, 32, 50, 0.04);
+    }
+    .kpi-label { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .kpi-value { margin: 6px 0 4px; font-size: 28px; font-weight: 700; line-height: 1.1; }
+    .kpi-detail { margin: 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+    .panel, .table-wrap, .checklist-panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+    ul.problems { margin: 0; padding-left: 20px; }
+    ul.problems li { margin: 4px 0; overflow-wrap: anywhere; }
+    ul.sonar-metrics { margin: 0; padding-left: 20px; }
+    ul.sonar-metrics li { margin: 4px 0; overflow-wrap: anywhere; }
+    .empty { margin: 0; color: var(--muted); }
+    .table-wrap { padding: 0; overflow-x: auto; }
+    table.timeline { width: 100%; border-collapse: collapse; font-size: 14px; }
+    table.timeline th, table.timeline td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    table.timeline th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: #f8faff; }
+    table.timeline tr:last-child td { border-bottom: 0; }
+    table.timeline td.time { width: 84px; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+    table.timeline td { overflow-wrap: anywhere; }
+    table.timeline tr.timeline-more td { color: var(--muted); font-style: italic; }
+    ul.checklist { list-style: none; margin: 0; padding: 0; }
+    ul.checklist li { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; overflow-wrap: anywhere; }
+    ul.checklist input[type="checkbox"] { margin-top: 4px; accent-color: var(--accent); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; background: var(--accent-soft); border-radius: 4px; padding: 1px 5px; }
+    .footer { margin-top: 28px; color: var(--muted); font-size: 13px; text-align: center; }
+    .footer p { margin: 0; }
+  </style>
+</head>
+<body>
+  <main class="report">
+    <header class="hero">
+      <p class="eyebrow">Good morning — unattended shift digest</p>
+      <h1>Night Shift — Morning Report</h1>
+      <p class="shift-meta">
+        <span>Shift <code>shift-2026-12-21-070534</code></span>
+        <span>2026-12-21 07:05 UTC → 2026-12-21 13:05 UTC</span>
+        <span>Duration: 6h 00m</span>
+      </p>
+      <div class="badges">
+        <span class="badge badge-live">live model <code>openrouter:deepseek/deepseek-v4.1-flash-1214</code></span>
+      </div>
+    </header>
+
+    <section aria-labelledby="kpis-title">
+      <h2 id="kpis-title">Shift at a glance</h2>
+      <div class="kpi-grid">
+      <article class="kpi" data-kpi="cycles">
+        <p class="kpi-label">Cycles</p>
+        <p class="kpi-value">24</p>
+        <p class="kpi-detail">0 failed</p>
+      </article>
+      <article class="kpi" data-kpi="probes">
+        <p class="kpi-label">Probe rounds</p>
+        <p class="kpi-value">72</p>
+        <p class="kpi-detail">4 failed test(s) observed</p>
+      </article>
+      <article class="kpi" data-kpi="flaky-tests">
+        <p class="kpi-label">Flaky tests found</p>
+        <p class="kpi-value">2</p>
+        <p class="kpi-detail">cache: starts empty, date: labels a UTC instant with its UTC calendar date</p>
+      </article>
+      <article class="kpi" data-kpi="tirion-fixes">
+        <p class="kpi-label">Tirion fixes completed</p>
+        <p class="kpi-value">2</p>
+        <p class="kpi-detail">2 handed to Tirion</p>
+      </article>
+      <article class="kpi" data-kpi="verification-passed">
+        <p class="kpi-label">Verification passed</p>
+        <p class="kpi-value">2</p>
+        <p class="kpi-detail">0 failed</p>
+      </article>
+      <article class="kpi" data-kpi="quality-gate">
+        <p class="kpi-label">Quality gate status</p>
+        <p class="kpi-value">OK</p>
+        <p class="kpi-detail">2 OK · 0 not OK</p>
+      </article>
+      <article class="kpi" data-kpi="merged-fixes">
+        <p class="kpi-label">Merged fixes</p>
+        <p class="kpi-value">2</p>
+        <p class="kpi-detail">0 blocked by the gate</p>
+      </article>
+      <article class="kpi" data-kpi="pull-requests-opened">
+        <p class="kpi-label">Pull requests opened</p>
+        <p class="kpi-value">0</p>
+        <p class="kpi-detail">awaiting human review</p>
+      </article>
+      <article class="kpi" data-kpi="quiet-cycles">
+        <p class="kpi-label">Quiet cycles</p>
+        <p class="kpi-value">22</p>
+        <p class="kpi-detail">no flaky tests</p>
+      </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="sonar-title">
+      <h2 id="sonar-title">SonarQube Cloud snapshot</h2>
+      <div class="panel">
+        <ul class="sonar-metrics">
+          <li><strong>Quality gate:</strong> OK</li>
+          <li><strong>Bugs:</strong> 0</li>
+          <li><strong>Vulnerabilities:</strong> 0</li>
+          <li><strong>Code smells:</strong> 0</li>
+          <li><strong>Coverage:</strong> 95.9%</li>
+          <li><strong>Duplicated lines:</strong> 0%</li>
+          <li><strong>Lines of code:</strong> 2805</li>
+          <li><strong>Maintainability rating:</strong> 1.0</li>
+          <li><strong>Reliability rating:</strong> 1.0</li>
+          <li><strong>Security rating:</strong> 1.0</li>
+        </ul>
+      </div>
+    </section>
+
+    <section aria-labelledby="problems-title">
+      <h2 id="problems-title">What went wrong</h2>
+      <div class="panel">
+        <p class="empty">Nothing went wrong during this shift.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="timeline-title">
+      <h2 id="timeline-title">Timeline (UTC)</h2>
+      <div class="table-wrap">
+        <table class="timeline">
+          <thead>
+            <tr><th scope="col">Time (UTC)</th><th scope="col">Event</th></tr>
+          </thead>
+          <tbody>
+        <tr><td class="time">07:05</td><td>flaky test(s) detected: <code>cache: starts empty</code>, <code>date: labels a UTC instant with its UTC calendar date</code></td></tr>
+        <tr><td class="time">07:06</td><td>Tirion finished the fix (exit 0)</td></tr>
+        <tr><td class="time">07:06</td><td>verification passed across 3 fresh rounds</td></tr>
+        <tr><td class="time">07:06</td><td>SonarQube quality gate: OK</td></tr>
+        <tr><td class="time">07:06</td><td>merged fix after gate passed (commit <code>7b5cdb0</code>)</td></tr>
+        <tr><td class="time">10:06</td><td>flaky test(s) detected: <code>cache: starts empty</code>, <code>date: labels a UTC instant with its UTC calendar date</code></td></tr>
+        <tr><td class="time">10:06</td><td>Tirion finished the fix (exit 0)</td></tr>
+        <tr><td class="time">10:06</td><td>verification passed across 3 fresh rounds</td></tr>
+        <tr><td class="time">10:06</td><td>SonarQube quality gate: OK</td></tr>
+        <tr><td class="time">10:06</td><td>merged fix after gate passed (commit <code>3c77b78</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="needs-you-title">
+      <h2 id="needs-you-title">Needs you</h2>
+      <div class="checklist-panel">
+        <p class="empty">Nothing — all clear.</p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>Report generated at <span class="generated-at">2026-12-21T13:05:34.486Z</span> from <code>events.jsonl</code>.</p>
+    </footer>
+  </main>
+</body>
+</html>

@@ -13,6 +13,7 @@ Use this for the WeMakeDevs submission form, the demo video description, and the
   - YouTube description: `Two Omega agents hunt flaky tests overnight, hand every fix to Sonar's Tirion, and merge only when the SonarQube Cloud quality gate passes. 6-hour cloud run log + live pull-the-plug crash recovery proof. Repo: https://github.com/akshutgoyal/nightshifthack · SonarQube: https://sonarcloud.io/project/overview?id=akshutgoyal_nightshifthack`
   - Do not upload `/home/akshut/Downloads/nightshifthack.mp4` (its narration and added subtitles are out of sync with the scenes and overlap the original captions).
 - **6-hour run log:** `runs/2026-12-21/shift-070534/` (timestamped `nightshift.log`, `events.jsonl`, per-cycle artifacts, `morning-report.md`, `morning-report.html`; GitHub Actions run `50748185689`)
+- **Morning report dashboard (live):** https://akshutgoyal.github.io/nightshifthack/morning-report.html · **Markdown digest:** https://github.com/akshutgoyal/nightshifthack/blob/main/runs/2026-12-21/shift-070534/morning-report.md
 
 ## Submission fields
 
@@ -39,6 +40,9 @@ Night Shift — Flaky Test Hunter is a durable two-agent crew on Future AGI's Om
 - Feedback form on Tirion & Omega: submitted separately (required)
 - X post: `[X POST LINK]` (optional bonus)
 - LinkedIn post: `[LINKEDIN POST LINK]` (optional bonus)
+
+**Your morning report (form answer):**
+Night Shift leaves a self-contained one-page HTML dashboard and a Markdown digest in the run folder after every shift. The 6-hour run's report (`runs/2026-12-21/shift-070534/morning-report.html`) shows KPI cards (24 cycles, 72 probe rounds, 2 flaky tests found, 2 Tirion fixes, 2 merged after the gate passed, 22 quiet cycles), the SonarQube Cloud snapshot (gate OK, 0 bugs/vulnerabilities/code smells, 95.9% coverage, ratings A/A/A), a UTC timeline of detections, Tirion fixes, fresh verification rounds, gate checks and merges, and two deliberately honest sections: **What went wrong** and **Needs you**. For this run both truthfully say "Nothing went wrong during this shift" and "Nothing — all clear." rather than inventing issues; when verification fails, the gate blocks a merge, a PR is left waiting, or a checkpoint resumes, those events are listed there with the reason and needed action. Live dashboard: https://akshutgoyal.github.io/nightshifthack/morning-report.html · Markdown: https://github.com/akshutgoyal/nightshifthack/blob/main/runs/2026-12-21/shift-070534/morning-report.md
 
 ## Feedback form notes (Tirion & Omega)
 

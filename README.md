@@ -217,6 +217,7 @@ nightshifthack/
 - [docs/HACKATHON.md](docs/HACKATHON.md) — rules, deadlines (hacking Dec 17 12:01 AM IST → submissions Dec 23 11:59 PM IST), prizes, judging scorecard, and the full submission checklist.
 - [docs/DEMO.md](docs/DEMO.md) — a timed ≤3-minute demo video script covering Tirion, the agents, the 6-hour log, the HTML morning report, and the pull-the-plug test.
 - ▶️ [**Demo video (2:20, captioned, voice-free)**](https://github.com/akshutgoyal/nightshifthack/releases/tag/demo-v1) — Tirion sessions, SonarQube gate passing, 6-hour cloud run log, HTML morning report dashboard, and the live pull-the-plug test ([MP4](https://github.com/akshutgoyal/nightshifthack/releases/download/demo-v1/nightshifthack-demo.mp4), [captions](docs/demo-captions.srt)).
+- 📊 [**Morning report dashboard (live)**](https://akshutgoyal.github.io/nightshifthack/morning-report.html) — the HTML dashboard from the 6-hour run (`runs/2026-12-21/shift-070534/`), also available as [Markdown](runs/2026-12-21/shift-070534/morning-report.md).
 - [docs/TIRION_PROMPT.md](docs/TIRION_PROMPT.md) — prompts for using Tirion to build on this starter + custom OpenAI-compatible provider TOML.
 - [docs/LIVE_VERIFICATION.md](docs/LIVE_VERIFICATION.md) — live runs verified on this machine, and exactly which external steps remain.
 - [docs/SUBMISSION.md](docs/SUBMISSION.md) — ready-to-use submission fields, feedback-form notes and X/LinkedIn post drafts.
