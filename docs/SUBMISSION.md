@@ -8,7 +8,10 @@ Use this for the WeMakeDevs submission form, the demo video description, and the
 - **SonarQube Cloud project:** https://sonarcloud.io/project/overview?id=akshutgoyal_nightshifthack
 - **Hackathon page:** https://www.wemakedevs.org/hackathons/nightshift
 - **Omega (starred for bonus draw):** https://github.com/future-agi/omega
-- **Demo video (2:20, captioned, voice-free, 1366×768, 6.5 MB):** [GitHub release `demo-v1`](https://github.com/akshutgoyal/nightshifthack/releases/tag/demo-v1) · direct MP4: https://github.com/akshutgoyal/nightshifthack/releases/download/demo-v1/nightshifthack-demo.mp4 · captions: `docs/demo-captions.srt`
+- **Demo video (2:20, captioned, voice-free, 1366×768, 6.5 MB):** upload `/home/akshut/nightshifthack-demo.mp4` to **YouTube (Unlisted) or Loom** and paste that link into the form (the form accepts YouTube/Loom only). Backup download: [GitHub release `demo-v1`](https://github.com/akshutgoyal/nightshifthack/releases/tag/demo-v1) · direct MP4: https://github.com/akshutgoyal/nightshifthack/releases/download/demo-v1/nightshifthack-demo.mp4 · captions: `docs/demo-captions.srt`
+  - YouTube title: `Night Shift — Flaky Test Hunter | Night Shift Hackathon 2026 (2:20)`
+  - YouTube description: `Two Omega agents hunt flaky tests overnight, hand every fix to Sonar's Tirion, and merge only when the SonarQube Cloud quality gate passes. 6-hour cloud run log + live pull-the-plug crash recovery proof. Repo: https://github.com/akshutgoyal/nightshifthack · SonarQube: https://sonarcloud.io/project/overview?id=akshutgoyal_nightshifthack`
+  - Do not upload `/home/akshut/Downloads/nightshifthack.mp4` (its narration and added subtitles are out of sync with the scenes and overlap the original captions).
 - **6-hour run log:** `runs/2026-12-21/shift-070534/` (timestamped `nightshift.log`, `events.jsonl`, per-cycle artifacts, `morning-report.md`, `morning-report.html`; GitHub Actions run `50748185689`)
 
 ## Submission fields
@@ -31,7 +34,8 @@ Night Shift — Flaky Test Hunter is a durable two-agent crew on Future AGI's Om
 **Links to submit:**
 - GitHub repo: https://github.com/akshutgoyal/nightshifthack
 - SonarQube Cloud project: https://sonarcloud.io/project/overview?id=akshutgoyal_nightshifthack
-- Demo video: https://github.com/akshutgoyal/nightshifthack/releases/download/demo-v1/nightshifthack-demo.mp4
+- Run log: https://github.com/akshutgoyal/nightshifthack/tree/main/runs/2026-12-21/shift-070534 (direct: https://github.com/akshutgoyal/nightshifthack/blob/main/runs/2026-12-21/shift-070534/nightshift.log)
+- Demo video: `[YOUTUBE OR LOOM URL]` — upload `/home/akshut/nightshifthack-demo.mp4` (public or unlisted); GitHub release MP4 above is only a backup download
 - Feedback form on Tirion & Omega: submitted separately (required)
 - X post: `[X POST LINK]` (optional bonus)
 - LinkedIn post: `[LINKEDIN POST LINK]` (optional bonus)
@@ -76,7 +80,8 @@ Night Shift — Flaky Test Hunter is a durable two-agent crew on Future AGI's Om
 
 - [x] 6-hour shift completed and `runs/2026-12-21/shift-070534/` pushed to GitHub (`fe7f8ae`)
 - [x] `npm run preflight` → READY (7 pass, 0 fail, 1 optional target warning)
-- [x] Demo video recorded (**2:20** ≤ 3:00, 1366×768, voice-free with burned-in captions + `docs/demo-captions.srt`) and published: https://github.com/akshutgoyal/nightshifthack/releases/tag/demo-v1
+- [x] Demo video recorded (**2:20** ≤ 3:00, 1366×768, voice-free with burned-in captions + `docs/demo-captions.srt`); backup copy at https://github.com/akshutgoyal/nightshifthack/releases/tag/demo-v1
+- [ ] Demo video uploaded to **YouTube (Unlisted) or Loom** and that link ready for the form (form does not accept a raw MP4 link)
 - [ ] Feedback form on Tirion & Omega submitted
 - [ ] Registered + submitted on the WeMakeDevs Night Shift page before **Dec 23, 11:59 PM IST**
 - [ ] Starred `future-agi/omega`

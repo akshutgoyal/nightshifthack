@@ -10,6 +10,14 @@ A two-agent crew on [Omega](https://github.com/future-agi/omega) watches a repos
 
 Also included: durable checkpointing on disk (Omega `AgentWorkflowRunner` + atomic checkpoint file), timestamped `runs/` logs, pull-the-plug crash recovery, a long unattended shift mode, a Markdown + one-page HTML morning report (with optional SonarQube Cloud snapshot and optional Slack/Discord delivery), and a `preflight` readiness checker.
 
+## AI tools used besides Tirion
+
+- **Omega (Future AGI)** — agent runtime for the Scout and Fixer agents (`@future-agi/omega-core`, `omega-sdk`, `omega-memory`).
+- **DeepSeek V4.1 Flash via OpenRouter** — live LLM backing the Omega agents at runtime (`OMEGA_LIVE_MODEL=openrouter:deepseek/deepseek-v4.1-flash-1214`; any Omega-supported provider can be substituted).
+- **OpenCode** — AI coding assistant used during development for the repository scaffold, workflow/harness code, tests, docs and CI setup, and for recording the screen demo.
+- **Tirion (Sonar)** — required hackathon tool; the only tool that edits target-repo code during a cycle, and the tool used for three documented feature sessions that built the HTML morning-report dashboard, SonarQube Cloud snapshot, and PR mode (`docs/tirion-sessions/`).
+- The keyless scripted model (`src/scripted.js`, `fixtures/demo-tirion.mjs`) is a deterministic offline test/dry-run stub, not an AI service; the 6-hour run and demo video use the real live model, real Tirion, and the real SonarQube gate.
+
 ![Morning report dashboard](docs/assets/morning-report-dashboard.png)
 
 _Example one-page HTML dashboard rendered from the local live verification run (real Omega model + real Tirion, local mock quality gate; a real shift fills the same layout with the SonarQube snapshot and 6-hour timeline)._
